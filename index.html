@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <!-- This site is hosted on Netlify. Anyone can build and deploy a site
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=c260bdb6-b2d8-4c28-943d-ec4f00436844
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><title>DSE Portfolio Tracker</title>
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><title>DSE Market Monitor</title>
 <meta name="claude:search" content="Personal dashboard for a Dhaka Stock Exchange (DSE) share portfolio. Shows holdings, average cost, unrealized and realized profit and loss, and today’s change per account. Prices can be refreshed by pasting the DSE latest share price table. Also has a Market Summary tab with top gainers, losers, most active stocks and sectors, and instant hover mini-charts per stock. A Sector tab ranks every DSE sector by traded value with its top gainer and lists the stocks in each sector; a Review tab shows the daily market review (index, breadth, turnover, category stats) with a copy-ready Bengali market summary. Auto-refreshes prices from a Google Apps Script CSV feed every 30 seconds during DSE hours. Looks like a clean finance dashboard; similar to a stock portfolio tracker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -23,7 +23,7 @@ textarea{width:100%;height:110px}h2{font-size:15px;margin:18px 0 8px}.n{color:va
 #v2 .s,.fz{max-height:75vh;overflow:auto}#v2 th,.fz th{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px 0 var(--bd)}#v2 td:first-child,#v2 th:first-child{position:sticky;left:0;background:var(--card)}#v2 th:first-child{z-index:3}input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 10px}
 #mk{font-size:18px;color:var(--tx)}#mk b{font-size:26px}#mk span{font-weight:600}#pp{width:390px;max-width:calc(100vw - 8px);font-size:16px}#pp svg{width:100%;height:auto}#pp .n{font-size:13px}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script></head><body><div class="w">
-<div class="top"><div><h1>DSE Portfolio Tracker</h1><div class="sub" id="meta"></div></div><div class="sub" id="mk"></div></div>
+<div class="top"><div><h1>DSE Market Monitor</h1><div class="sub" id="meta"></div></div><div class="sub" id="mk"></div></div>
 <div class="bar"><button class="p" id="t1">Portfolio</button><button id="t2">Desh Board</button><button id="t3">Market Summary</button><button id="t4">Sector</button><button id="t5">Review</button></div><div id="v1"><div class="bar"><select id="h"></select><button id="tg">Show lots</button><button id="th">Theme</button></div>
 <div class="g" id="cards"></div>
 <div class="s"><table id="tb"></table></div>
@@ -391,11 +391,13 @@ dmy=d=>String(d||'').replace(/(\d{4})(\d\d)(\d\d)/,'$3-$2-$1'),day=()=>D.cd||D.o
 ch=x=>({c:cl(x),v:(x>0?'+':'')+f(x,2)}),pt=x=>({c:cl(x),v:pc(x)}),vis=n=>$('v'+n).style.display!=='none',
 card=(t,h,r,k='b')=>'<div class="s ms"><div class="mh '+k+'">'+t+'</div><table>'+row(h,'th')+r.join('')+'</table></div>';
 let TR=get('dse6',null),WL=get('dsewl',[]);
-function setTR(dt,m,src){for(const k in m)if(SKIP.test(k))delete m[k];if(!dt||Object.keys(m).length<20||(TR&&dt<TR.dt))return;TR={dt,m,src};put('dse6',TR)}
+function setTR(dt,m,src){for(const k in m)if(SKIP.test(k))delete m[k];if(!dt||Object.values(m).filter(t=>t[0]>0).length<20||(TR&&dt<TR.dt))return;TR={dt,m,src};put('dse6',TR)}
 function fromBook(){const S=D.SX;if(!S)return;const m={};S.r.forEach(r=>{if(ok(r[5]))m[r[1]]=[r[5],null]});if(!TR||S.dt>TR.dt||TR.src==='workbook')setTR(S.dt,m,'workbook')}
 function purge(){const bad=k=>SKIP.test(k);if(D.DB)D.DB=D.DB.filter(r=>!bad(r[0]));[D.CS,D.HS].forEach(o=>{for(const k in o||{})if(bad(k))delete o[k]})}
-function apply(){purge();(D.DB||[]).forEach(r=>{const t=TR&&TR.m[r[0]];if(!TR)return;if(TR.dt!==day()){r[4]=null;return}r[4]=t?t[0]:null;if(t&&ok(t[1])&&TR.dt===day())r[5]=t[1]/10})}
-const trNote=()=>TR?'Trade counts: '+TR.src+', '+dmy(TR.dt)+(TR.dt!==day()?' (not today’s, so not used)':''):'No trade counts loaded';
+function started(){const d=day();if(!TR||!(d>TR.dt))return false;const w=new Date(d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')).getUTCDay();return w<=4&&Object.values(D.CS||{}).some(q=>q[4]>0)}
+if(TR&&!Object.values(TR.m).some(t=>t[0]>0))TR=null;
+function apply(){purge();(D.DB||[]).forEach(r=>{const t=TR&&TR.m[r[0]];if(!TR)return;if(started()){r[4]=null;return}r[4]=t?t[0]:null;if(t&&ok(t[1])&&TR.dt===day())r[5]=t[1]/10})}
+const trNote=()=>TR?'Trade counts: '+TR.src+', '+dmy(TR.dt)+(started()?' (not today’s, so not used)':''):'No trade counts loaded';
 /* sectors: one calculation for both tabs */
 function sectors(){const x=window.scData(),G={};x.rows.forEach(r=>{const o=G[r[0]]||(G[r[0]]={n:r[0],v:0,t:null});o.v+=ok(r[6])?r[6]:0;if(ok(r[4])&&(!o.t||r[4]>o.t[4]))o.t=r});return{tot:x.tot,S:Object.values(G).sort((a,b)=>b.v-a.v)}}
 const top=(A,i,n=10)=>A.filter(r=>ok(r[i])).sort((a,b)=>b[i]-a[i]).slice(0,n);
@@ -417,7 +419,7 @@ const n=document.querySelector('#v3 > .n');if(n)n.textContent='All tables are ca
 /* Review */
 function prevTurnover(){let p='';const H=D.HS||{};for(const s in H)for(const k in H[s])if(k<day()&&k>p)p=k;let v=0,n=0;for(const s in H){const q=H[s][p];if(q&&!/DSE(X|GEN)$/.test(s)){v+=q[4]*(q[1]+q[2]+q[3])/3/1e6;n++}}return n>=250?v:null}
 function review(){apply();const A=D.DB||[],[x,c1,cp]=D.idx,[a,d,u]=D.adv,{S,tot}=sectors(),dt=day(),pv=prevTurnover(),
-trades=TR&&TR.dt===dt?Object.values(TR.m).reduce((s,t)=>s+(t[0]||0),0):null,vol=A.reduce((s,r)=>s+(r[6]||0),0),
+trades=TR&&!started()?Object.values(TR.m).reduce((s,t)=>s+(t[0]||0),0):null,vol=A.reduce((s,r)=>s+(r[6]||0),0),
 w=new Date(dt.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')).getUTCDay(),ord=['প্রথম','দ্বিতীয়','তৃতীয়','চতুর্থ','পঞ্চম'][w]||'',
 ixOld=D.CS&&!D.ixLive;
 const cats={};A.forEach(r=>{const o=cats[r[7]||'—']||(cats[r[7]||'—']=[0,0,0]);o[r[3]>0?0:r[3]<0?1:2]++});
@@ -479,6 +481,7 @@ $('t6').onclick=()=>tab(6);$('t7').onclick=()=>tab(7);
 const toggle=s=>{WL=WL.includes(s)?WL.filter(q=>q!==s):[...WL,s];put('dsewl',WL);drawDB();redraw()};
 document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('[data-w]');if(w)toggle(w.dataset.w)});
 $('wa').onclick=()=>{const s=$('wq').value.trim().toUpperCase();if((D.DB||[]).some(r=>r[0]===s)&&!WL.includes(s))toggle(s);$('wq').value=''};
+const dbT=drawDB;drawDB=function(){apply();dbT();const on=TR&&!started();$('dcards').insertAdjacentHTML('beforeend','<div class="c"><span>Trades'+(on?' ('+dmy(TR.dt)+')':'')+'</span><b>'+(on?f(Object.values(TR.m).reduce((a,t)=>a+(t[0]||0),0)):'-')+'</b></div>')};
 /* trade sources: feed columns, pasted DSE table, workbook */
 const csv1=csv;csv=function(tx){const tx0=tx;tx=tx.split(/\r?\n/).filter((z,i)=>!i||!SKIP.test(z.split(',')[0])).join('\n');const L=tx.trim().split(/\r?\n/),h=L[0].split(',').map(s=>s.trim().toLowerCase()),y=h.indexOf('ycp'),i=h.findIndex(s=>/^(no of )?trades?$/.test(s)),j=h.findIndex(s=>/^value/.test(s));
 if(i>0){const m={};let dt='';L.slice(1).forEach(z=>{const c=z.split(',');dt=(c[1]||'').trim();if(c[i])m[c[0].trim()]=[+c[i],j>0&&c[j]?+c[j]:null]});setTR(dt,m,'live feed')}if(y>0){const Y={dt:'',m:{}};L.slice(1).forEach(z=>{const c=z.split(',');Y.dt=(c[1]||'').trim();Y.m[c[0].trim()]=+c[y]});D.YC=Y}{const B={dt:'',a:0,d:0,u:0,n:0};tx0.trim().split(/\r?\n/).slice(1).forEach(z=>{const c=z.split(','),k=(c[0]||'').trim(),dt=(c[1]||'').trim(),cp=+c[5],q=+c[6];if(!k||/^(00|DSE|DS30)/i.test(k)||!(cp>0)||!(q>0))return;const yp=D.YC&&D.YC.dt===dt&&D.YC.m[k]>0?D.YC.m[k]:window.ycpOf(k,dt);if(!yp)return;B.dt=dt;B.n++;if(cp>yp)B.a++;else if(cp<yp)B.d++;else B.u++});D.BR=B}csv1(tx)};
@@ -581,5 +584,161 @@ $('cs').addEventListener('change',e=>e.target.blur());$('cr').addEventListener('
 hsDB().then(o=>{const H=D.HS||(D.HS={});for(const s in o||{})H[s]=Object.assign({},o[s],H[s]);hsReady=true;saveHS();dc();drawMS()}).catch(()=>{});
 setTool('move');
 })();
+</script><script>
+(function(){
+/* Paste the web app URL of dse-market-status.gs between the quotes */
+const STATUS_URL='';
+const el=document.createElement('div');el.id='mst';el.style.cssText='text-align:left;font-size:13px;margin:0 0 8px';
+document.querySelector('.w').prepend(el);
+let dse=null,at=0;
+const hol=['12-16'];
+function plan(){const n=new Date(Date.now()+6*3600e3),m=n.getUTCHours()*60+n.getUTCMinutes(),trade=d=>d.getUTCDay()<=4&&!hol.includes(d.toISOString().slice(5,10));
+if(trade(n)&&m>=600&&m<870)return{open:true,next:'Closes 2:30 PM'};
+const d=new Date(n);if(!(trade(d)&&m<600))do d.setUTCDate(d.getUTCDate()+1);while(!trade(d));
+return{open:false,next:'Opens '+(d.getUTCDate()===n.getUTCDate()?'today':['Sun','Mon','Tue','Wed','Thu'][d.getUTCDay()])+' 10:00 AM'}}
+function show(){const p=plan(),live=dse!==null&&Date.now()-at<180000,open=live?dse:p.open;
+el.innerHTML='<span style="color:'+(open?'#0a8a4a':'#8a929e')+'">\u25cf</span> <b>Market '+(open?'open':'closed')+'</b>'+(open===p.open?' \u00b7 '+p.next:'')+' <span style="opacity:.6">('+(live?'DSE site':'by schedule')+')</span>'}
+async function get(){if(STATUS_URL)try{const t=(await(await fetch(STATUS_URL,{cache:'no-store'})).text()).trim();if(t==='OPEN'||t==='CLOSED'){dse=t==='OPEN';at=Date.now()}}catch(_){}show()}
+get();setInterval(get,60000);
+})();
 </script></body></html>
+<script>
+/* ===== REVIEW: weekly, monthly and date-range reports ===== */
+(function(){
+const ISX=/^(00DS|DSEX$|DSES$|DS30$|DSEGEN$)/i,num=x=>typeof x==='number'&&isFinite(x),
+iso8=d=>d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'),dmy=d=>d.replace(/\d\d(\d\d)(\d\d)(\d\d)/,'$3-$2-$1'),
+n2=x=>f(x,2),LSG=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(_){return d}};
+/* daily snapshots: price bar, plus trades and value from the DSE website feed (not kept in price history) */
+let DY={},mode='d',ready=false;
+function idb(v){return new Promise((ok,no)=>{const q=indexedDB.open('dsedaily',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onerror=()=>no(q.error);q.onsuccess=()=>{const db=q.result,t=db.transaction('d',v?'readwrite':'readonly'),o=t.objectStore('d'),r=v?o.put(v,'d'):o.get('d');t.oncomplete=()=>{db.close();ok(r.result)};t.onerror=()=>no(t.error)}})}
+function snap(){if(!ready)return;const dt=D.cd,T=LSG('dse6',null),at=k=>DY[k]||(DY[k]={s:{},t:{}});
+if(dt&&D.CS)for(const s in D.CS){const q=D.CS[s];if(q[3]>0&&q[4]>0)at(dt).s[s]=q.slice(0,5)}
+if(T&&T.m&&T.src!=='workbook')for(const s in T.m)at(T.dt).t[s]=T.m[s];
+if(D.OF&&D.OF.val>0)at(D.OF.dt).mn=D.OF.val;
+Object.keys(DY).sort().slice(0,-270).forEach(k=>delete DY[k]);idb(DY).catch(()=>{})}
+idb().then(v=>{DY=v||{}},()=>{}).then(()=>{ready=true;snap();render()});setInterval(snap,60000);
+/* one table of days: history, then snapshots on top */
+function market(){const days={},ix={},add=(s,d,q)=>{if(ISX.test(s)){if(/DSEX|DSEGEN/i.test(s)&&q[3]>0)ix[d]=[q[1],q[2],q[3]];return}if(SKIP.test(s)||!(q[3]>0)||!(q[4]>0))return;(days[d]||(days[d]={}))[s]=q};
+for(const s in D.HS||{})for(const d in D.HS[s])add(s,d,D.HS[s][d]);
+for(const d in DY)for(const s in DY[d].s)add(s,d,DY[d].s[s]);
+if(D.cd)for(const s in D.CS||{})add(s,D.cd,D.CS[s]);
+(typeof X!=='undefined'?X:[]).forEach(r=>{if(r[4]>0)ix[String(r[0]).replace(/-/g,'')]=[r[2],r[3],r[4]]});
+return{days,ix,all:Object.keys(days).filter(d=>Object.keys(days[d]).length>=100).sort()}}
+const val=(M,d,s)=>{const t=DY[d]&&DY[d].t[s];if(t&&t[1]>0)return t[1]/10;const q=M.days[d][s];return q[4]*(q[1]+q[2]+q[3])/3/1e7},
+turn=(M,ds)=>ds.reduce((a,d)=>a+(DY[d]&&DY[d].mn>0?DY[d].mn/10:Object.keys(M.days[d]).reduce((x,s)=>x+val(M,d,s),0)),0);
+const weekOf=d=>{const x=new Date(iso8(d)+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-x.getUTCDay());return x.toISOString().slice(0,10).replace(/-/g,'')};
+function calc(M,ds,prev){const first=ds[0],R={},before=M.all.filter(d=>d<first).reverse();
+ds.forEach(d=>{for(const s in M.days[d]){const q=M.days[d][s],o=R[s]||(R[s]={s,v:0,q:0,t:0,tn:0});o.c=q[3];o.v+=val(M,d,s);o.q+=q[4];const t=DY[d]&&DY[d].t[s];if(t&&num(t[0])){o.t+=t[0];o.tn++}}});
+const sec={},cat={};((D.SX||{}).r||[]).forEach(r=>{sec[r[1]]=r[0];cat[r[1]]=r[9]});(D.DB||[]).forEach(r=>{if(r[7])cat[r[0]]=r[7]});
+const A=Object.values(R);A.forEach(o=>{let y=null;for(const d of before){const q=M.days[d][o.s];if(q){y=q[3];break}}o.p=y?o.c/y-1:null;o.sec=sec[o.s]||'';o.cat=cat[o.s]||''});
+const S={};A.forEach(o=>{if(!o.sec)return;const g=S[o.sec]||(S[o.sec]={n:o.sec,v:0,top:null});g.v+=o.v;if(o.p!=null&&(!g.top||o.p>g.top.p))g.top=o});
+const P=A.filter(o=>o.p!=null),top=(L,k,dir=-1)=>L.slice().sort((a,b)=>(a[k]-b[k])*dir).slice(0,10);
+const ik=Object.keys(M.ix).sort(),inR=ik.filter(d=>d>=first&&d<=ds[ds.length-1]),pk=ik.filter(d=>d<first).pop(),end=inR.length?M.ix[inR[inR.length-1]][2]:null;
+return{ds,gain:top(P.filter(o=>o.p>0),'p'),lose:top(P.filter(o=>o.p<0),'p',1),value:top(A,'v'),vol:top(A,'q'),trd:top(A.filter(o=>o.tn),'t'),
+sec:Object.values(S).sort((a,b)=>b.v-a.v).slice(0,10),secAll:Object.values(S).sort((a,b)=>b.v-a.v),sum:A.reduce((a,o)=>a+o.v,0),turn:turn(M,ds),pturn:prev.length?turn(M,prev):null,prev,
+end,chg:end&&pk?end-M.ix[pk][2]:null,hi:inR.length?Math.max(...inR.map(d=>M.ix[d][0]||M.ix[d][2])):null,lo:inR.length?Math.min(...inR.map(d=>M.ix[d][1]||M.ix[d][2])):null,
+cats:['A','B','Z'].map(k=>{const l=P.filter(o=>o.cat===k);return{k,up:l.filter(o=>o.p>0).length,dn:l.filter(o=>o.p<0).length,n:l.length}}).filter(c=>c.n),
+tdays:ds.filter(d=>DY[d]&&Object.keys(DY[d].t).length).length,noPrev:!before.length}}
+function text(r,label){const w=mode==='w',m=mode==='m',a=r.ds[0],b=r.ds[r.ds.length-1],this_=w?'এই সপ্তাহে':m?'এই মাসে':'এই সময়ে',
+last=w?'গত সপ্তাহের':m?'গত মাসের':'আগের সময়ের',of=o=>o.s+(o.sec?' ('+o.sec+' সেক্টর)':''),sh=v=>n2(r.sum?v/r.sum*100:0),P=[];
+P.push((w?'সাপ্তাহিক ':m?'মাসিক ':'')+'বাজার পর্যালোচনা ('+label+'):');
+let s='';if(r.end){s=(m?new Date(iso8(a)).toLocaleString('en-US',{month:'short',timeZone:'UTC'})+'-'+a.slice(2,4)+' মাসে':this_)+' ডিএসই প্রধান সূচক (DSEX) '+(r.chg==null?'দাঁড়িয়েছে '+n2(r.end)+' পয়েন্টে।':(r.chg>=0?'বৃদ্ধি':'হ্রাস')+' পেয়ে দাঁড়িয়েছে '+n2(r.end)+' পয়েন্টে, যা '+last+' চেয়ে '+n2(Math.abs(r.chg))+' পয়েন্ট '+(r.chg>=0?'বেড়েছে।':'কমেছে।'))+' '}
+if(r.pturn){const d=r.turn-r.pturn;s+='বাজারের মোট লেনদেন বা টার্নওভার '+last+' তুলনায় প্রায় '+n2(Math.abs(d))+' কোটি টাকা বা '+n2(Math.abs(d)/r.pturn*100)+'% '+(d>=0?'বৃদ্ধি':'হ্রাস')+' পেয়েছে এবং বর্তমানে তা দাঁড়িয়েছে '+n2(r.turn)+' কোটি টাকায়।'}else s+='বাজারের মোট লেনদেন দাঁড়িয়েছে '+n2(r.turn)+' কোটি টাকায়।';
+if(r.hi)s+=' '+this_+' সর্বোচ্চ সূচক ছিল '+n2(r.hi)+' এবং সর্বনিম্ন সূচক ছিল '+n2(r.lo)+' পয়েন্ট।';
+P.push(s+' '+this_+' মোট ট্রেডিং হয়েছে '+r.ds.length+' দিন।');
+const S=r.sec;if(S.length){const x=o=>o.n+' সেক্টরের '+n2(o.v)+' কোটি টাকা বা ('+sh(o.v)+'%)';P.push('বাজার পর্যালোচনায় আরো দেখা যাচ্ছে টপ ১০ টি সেক্টর এর লেনদেনের পরিমান, মোট লেনদেনের '+sh(S.reduce((q,o)=>q+o.v,0))+'%। সেক্টর এর মধ্যে সবচেয়ে বেশি লেনদেন হয়েছে '+S[0].n+' সেক্টরের '+n2(S[0].v)+' কোটি টাকা যা মোট লেনদেনের ('+sh(S[0].v)+'%)।'+(S.length>1?' তারপরই রয়েছে যথাক্রমে '+S.slice(1,5).map(x).join(', ')+'।':''))}
+const g=r.gain[0],l=r.lose[0],v=r.value[0];
+P.push([g?this_+' টপ গেইনার (Top Gainer) তালিকার শীর্ষে রয়েছে '+of(g)+', যার শেয়ার দর সর্বোচ্চ '+n2(g.p*100)+'% বৃদ্ধি পেয়েছে।':'',l?'অন্যদিকে, টপ লুজার (Top Loser) তালিকার শীর্ষে রয়েছে '+of(l)+', যার শেয়ার দর প্রায় '+n2(-l.p*100)+'% হ্রাস পেয়েছে।':'',v?'এছাড়া, '+this_+' সবচেয়ে বেশি টাকার লেনদেন বা টপ ভ্যালু (Top Value) শেয়ার হিসেবে শীর্ষে অবস্থান করছে '+of(v)+', যার মোট লেনদেনের পরিমাণ দাঁড়িয়েছে প্রায় '+n2(v.v)+' কোটি টাকা।':''].filter(Boolean).join(' '));
+if(r.cats.length)P.push(this_+' ক্যাটাগরি অনুসারে '+r.cats.map(c=>c.k+' ক্যাটাগরি এর স্টক বেড়েছে ('+n2(c.up/c.n*100)+'%)').join(', ')+'।');
+P.push('সেক্টর অনুযায়ী বাজার এর বিশ্লেষণ পেতে চোখ রাখুন আমাদের Decision Maker পেইজে।','শেয়ার বাজারের সকল নিউজ সবার আগে পেতে জয়েন করুন আমাদের অফিসিয়াল Decision Maker Group এ। ধন্যবাদ।');
+return P.join('\n\n')}
+const pt=p=>p==null?'—':{c:cl(p),v:pc(p)},ct=c=>c==='Z'?'<span style="background:#ffc7ce;color:#9c0006;padding:1px 8px;border-radius:4px">Z</span>':esc(c||''),
+card=(t,h,rows)=>'<div class="s ms"><div class="mh b">'+t+'</div><table>'+row(h,'th')+(rows.length?rows.join(''):row(['No data for this period']))+'</table></div>';
+function render(){if($('v5').style.display==='none')return;if(mode==='d')return paintDay();$('rdsec').innerHTML='';const M=market(),all=M.all,out=$('rpo');
+if(!all.length){out.innerHTML='<div class="c">No daily price history yet. On the Portfolio tab, upload the historical CSV files, then return here.</div>';return}
+const sel=$('rps'),range=mode==='r';sel.hidden=range;$('rpr').style.display=range?'':'none';
+let ds,prev,label;
+if(!range){const key=mode==='w'?weekOf:d=>d.slice(0,6),keys=[...new Set(all.map(key))].reverse(),sig=mode+keys.join();
+if(sel.dataset.s!==sig){const old=sel.value;sel.replaceChildren(...keys.map(k=>{const l=all.filter(d=>key(d)===k);return new Option(mode==='w'?dmy(l[0])+' to '+dmy(l[l.length-1]):new Date(k.slice(0,4)+'-'+k.slice(4)+'-01').toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}),k)}));sel.dataset.s=sig;if(keys.includes(old))sel.value=old}
+const k=sel.value,pk=keys[keys.indexOf(k)+1];ds=all.filter(d=>key(d)===k);prev=pk?all.filter(d=>key(d)===pk):[];
+label=mode==='w'?dmy(ds[0])+' থেকে '+dmy(ds[ds.length-1]):dmy(k+'01')+' থেকে '+dmy(k===new Date(Date.now()+216e5).toISOString().slice(0,7).replace('-','')?ds[ds.length-1]:k+new Date(Date.UTC(+k.slice(0,4),+k.slice(4),0)).getUTCDate())}
+else{const a=$('rpa'),b=$('rpb');a.min=b.min=iso8(all[0]);a.max=b.max=iso8(all[all.length-1]);if(!b.value)b.value=b.max;if(!a.value)a.value=iso8(all[Math.max(0,all.length-10)]);
+const x=a.value.replace(/-/g,''),y=b.value.replace(/-/g,'');ds=all.filter(d=>d>=x&&d<=y);
+if(!ds.length){out.innerHTML='<div class="c">No trading days between these dates. Pick a From date on or before the To date.</div>';return}
+prev=all.filter(d=>d<ds[0]).slice(-ds.length);label=dmy(ds[0])+' থেকে '+dmy(ds[ds.length-1])}
+const r=calc(M,ds,prev),per=' ('+dmy(ds[0])+' to '+dmy(ds[ds.length-1])+')';
+const mv=(t,L)=>card(t+per,['SL','Name','% Chg','Close','Value (Cr)','Cat'],L.map((o,i)=>row([i+1,sy(o.s),pt(o.p),n2(o.c),n2(o.v),ct(o.cat)]))),
+met=(t,L,k)=>card(t,['SL','Stock',k==='q'?'Volume':'Trades'],L.map((o,i)=>row([i+1,sy(o.s),f(o[k])])));
+const cards=[['DSEX close',r.end?n2(r.end):'—'],['Index change',r.chg==null?'—':'<span class="'+cl(r.chg)+'">'+(r.chg>0?'+':'')+n2(r.chg)+'</span>'],['High / low',r.hi?n2(r.hi)+' / '+n2(r.lo):'—'],['Turnover (Cr)',n2(r.turn)],['Previous turnover (Cr)',r.pturn?n2(r.pturn):'—'],['Trading days',ds.length]];
+const notes=['Calculated from the price history and live feed stored in this browser.','Where the DSE value for a day was not saved, it is estimated as volume × typical price.','Trade counts are saved for '+r.tdays+' of '+ds.length+' days'+(r.tdays<ds.length?', so Top 10 trades is incomplete.':'.')];
+if(r.noPrev)notes.push('There is no data before this period, so price changes cannot be calculated.');
+if(prev.length&&prev.length<ds.length)notes.push('The previous period has only '+prev.length+' days of data.');
+out.innerHTML='<div class="g">'+cards.map(([a,b])=>'<div class="c"><span>'+a+'</span><b>'+b+'</b></div>').join('')+'</div><div class="s ms" style="margin-bottom:12px"><div class="mh a">Review text <button data-cp="rpt" style="padding:2px 8px">Copy</button></div><div class="tx" id="rpt">'+esc(text(r,label))+'</div></div>'+pic()+secTable(r,per)+'<div class="mg">'+mv('Top 10 gainers',r.gain)+mv('Top 10 losers',r.lose)+
+card('Top 10 trading value',['SL','Name','Value (Cr)','Close','% Chg','Cat'],r.value.map((o,i)=>row([i+1,sy(o.s),n2(o.v),n2(o.c),pt(o.p),ct(o.cat)])))+met('Top 10 trading volume',r.vol,'q')+met('Top 10 trades',r.trd,'t')+
+card('Category breadth',['Cat','Gainers','Losers','Total','% Gainers'],r.cats.map(c=>row([ct(c.k),c.up,c.dn,c.n,n2(c.up/c.n*100)+'%'])))+'</div><div class="n">'+notes.join(' ')+'</div>';paint($('rpc'),r,per)}
+/* sub-tabs inside Review */
+const v=$('v5'),daily=document.createElement('div');daily.id='rpd';while(v.firstChild)daily.appendChild(v.firstChild);
+v.insertAdjacentHTML('beforeend','<div class="bar" id="rpm"><button class="p" data-m="d">Daily</button><button data-m="w">Weekly</button><button data-m="m">Monthly</button><button data-m="r">Date range</button></div>');
+v.appendChild(daily);v.insertAdjacentHTML('beforeend','<div id="rpp" style="display:none"><div class="bar"><select id="rps" aria-label="Period"></select><span id="rpr"><label>From <input type="date" id="rpa"></label> <label>To <input type="date" id="rpb"></label></span></div><div id="rpo"></div></div>');
+$('rpm').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mode=m;[...$('rpm').children].forEach(b=>b.className=b.dataset.m===m?'p':'');daily.style.display=m==='d'?'':'none';$('rpp').style.display=m==='d'?'none':'';render()};
+$('rps').onchange=$('rpa').onchange=$('rpb').onchange=render;
+/* full-width sector table */
+let allSec=false,secRows=[];
+function secTable(r,per){const L=allSec?r.secAll:r.sec,title=(allSec?'All sectors':'Top 10 sectors')+' and top stocks'+per,H=['SL','Sector','Value (Cr)','Share %','Top ticker','% Chg','Close','Stock value (Cr)','Category'];
+const R=L.map((o,i)=>{const t=o.top;return[i+1,o.n,n2(o.v),n2(r.sum?o.v/r.sum*100:0)+'%',t?t.s:'',t?pc(t.p):'',t?n2(t.c):'',t?n2(t.v):'',t?t.cat:'']});secRows=[[title],H,...R];
+return '<div class="s ms" style="margin-bottom:12px"><div class="mh b" style="font-size:14px">'+esc(title)+' <button id="rpct" style="padding:2px 10px">Copy table</button> <button id="rptc" style="padding:2px 10px">Copy picture</button> <button id="rptd" style="padding:2px 10px">Download picture</button> <button id="rpall" style="padding:2px 10px">'+(allSec?'Show top 10':'Show all sectors')+'</button></div><table style="font-size:15px">'+row(H,'th')+L.map((o,i)=>{const t=o.top,x=R[i];return row([x[0],esc(x[1]),x[2],x[3],t?sy(t.s):'',t?pt(t.p):'',x[6],x[7],t?ct(t.cat):''])}).join('')+'</table></div>'}
+const done=(b,m)=>{const o=b.textContent;b.textContent=m;setTimeout(()=>{b.textContent=o},1800)};
+function copyTable(b){const plain=secRows.map(r=>r.join('\t')).join('\n'),html='<table border="1" style="border-collapse:collapse">'+secRows.map((r,i)=>'<tr>'+r.map(c=>i<2?'<th'+(i?'':' colspan="9"')+' style="background:#1F497D;color:#fff">'+esc(c)+'</th>':'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';
+const old=()=>{const h=e=>{e.clipboardData.setData('text/html',html);e.clipboardData.setData('text/plain',plain);e.preventDefault()};document.addEventListener('copy',h);const ok=document.execCommand('copy');document.removeEventListener('copy',h);done(b,ok?'Copied':'Copy failed')};
+try{navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]).then(()=>done(b,'Copied'),old)}catch(_){old()}}
+/* summary picture */
+const pic=()=>'<div class="s ms" style="margin-bottom:12px"><div class="mh a">Summary picture <button id="rpcp" style="padding:2px 10px">Copy picture</button> <button id="rpdl" style="padding:2px 10px">Download</button></div><canvas id="rpc" style="display:block;width:100%;max-width:720px;margin:0 auto" aria-label="Review summary picture"></canvas></div>';
+function paint(c,r,per){c.width=1080;c.height=1305;const g=c.getContext('2d'),UP='#0a8a4a',DN='#c92a2a',INK='#14181f',MUT='#5d6673',NAVY='#1F497D';
+const box=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},T=(t,x,y,size,col=INK,al='left',wt=400)=>{g.font=wt+' '+size+'px "Segoe UI",Roboto,"Noto Sans Bengali",Arial,sans-serif';g.fillStyle=col;g.textAlign=al;g.fillText(t,x,y)},sg2=v=>(v>0?'+':'')+n2(v),col=v=>v>0?UP:v<0?DN:INK;
+box(0,0,1080,1305,'#fff');box(0,0,1080,140,NAVY);
+T((mode==='d'?'দৈনিক ':mode==='w'?'সাপ্তাহিক ':mode==='m'?'মাসিক ':'')+'বাজার পর্যালোচনা',40,65,44,'#fff','left',700);T(r.sub||'Dhaka Stock Exchange'+per+', '+r.ds.length+' trading days',40,112,26,'#dbe7f7');
+T('DSEX',40,195,26,MUT);T(r.end?n2(r.end):'—',40,270,72,INK,'left',700);
+if(r.chg!=null)T(sg2(r.chg)+' ('+pc(r.chg/(r.end-r.chg))+')',40,320,32,col(r.chg),'left',700);
+T('Turnover (Cr)',580,195,26,MUT);T(n2(r.turn),580,270,60,INK,'left',700);
+if(r.pturn){const d=r.turn/r.pturn-1;T(pc(d)+(r.vs||' vs previous period'),580,320,28,col(d),'left',700)}
+const adv=r.cats.map(c=>c.k+': '+n2(c.up/c.n*100)+'%').join('     ');T('Share of stocks that rose by category     '+adv,40,372,24,MUT);
+const head=(t,x,y,w,k)=>{box(x,y,w,46,k);T(t,x+14,y+32,24,'#fff','left',700)};
+head('Top 5 sectors by value (Cr)',40,400,1000,NAVY);const mx=r.sec.length?r.sec[0].v:1;
+r.sec.slice(0,5).forEach((o,i)=>{const y=484+i*48;T(o.n,54,y,24);box(450,y-22,360*o.v/mx,28,'#4F81BD');T(n2(o.v)+'  ('+n2(r.sum?o.v/r.sum*100:0)+'%)',1026,y,23,INK,'right')});
+const list=(t,L,x,y,k,fmt,colr)=>{head(t,x,y,490,k);L.slice(0,5).forEach((o,i)=>{const yy=y+84+i*44;T((i+1)+'. '+o.s,x+14,yy,24);T(fmt(o),x+476,yy,24,colr(o),'right',700)})};
+list('Top gainers',r.gain,40,730,UP,o=>pc(o.p),()=>UP);list('Top losers',r.lose,550,730,DN,o=>pc(o.p),()=>DN);
+list('Top trading value (Cr)',r.value,40,1020,NAVY,o=>n2(o.v),()=>INK);list(r.trd.length&&r.tdays===r.ds.length?'Top trades':'Top volume',r.trd.length&&r.tdays===r.ds.length?r.trd:r.vol,550,1020,NAVY,o=>f(r.trd.length&&r.tdays===r.ds.length?o.t:o.q),()=>INK);
+}
+function save(){const a=document.createElement('a');a.href=$('rpc').toDataURL('image/png');a.download='dse-review.png';a.click()}
+$('v5').addEventListener('click',e=>{const b=e.target;if(b.id==='rpct')copyTable(b);if(b.id==='rpall'){allSec=!allSec;render()}if(b.id==='rpdl')save();
+if(b.id==='rpcp'){try{navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(ok=>$('rpc').toBlob(ok,'image/png'))})]).then(()=>done(b,'Copied'),()=>done(b,'Use Download'))}catch(_){done(b,'Use Download')}}});
+/* picture of the sector table */
+function tablePic(){const [[title],H,...R]=secRows,W=[60,330,150,120,210,130,110,200,120],w=W.reduce((a,b)=>a+b,0),h=44,c=document.createElement('canvas'),k=1.5;
+c.width=w*k;c.height=(64+h*(R.length+1)+12)*k;const g=c.getContext('2d');g.scale(k,k);g.textBaseline='middle';
+const box=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b)},T=(t,x,y,col,al,size=19,wt=400)=>{g.font=wt+' '+size+'px "Segoe UI",Roboto,Arial,sans-serif';g.fillStyle=col;g.textAlign=al;g.fillText(t,x,y)};
+box(0,0,w,c.height/k,'#fff');box(0,0,w,64,'#1F497D');T(title,18,33,'#fff','left',24,700);box(0,64,w,h,'#eef1f6');
+[H,...R].forEach((r,i)=>{const y=64+i*h;let x=0;r.forEach((v,j)=>{const left=j<2,px=left?x+14:x+W[j]-14;let col='#14181f',wt=400;
+if(!i){col='#4b5563';wt=700}else if(j===4){col='#1d4ed8';wt=700}else if(j===5){col=String(v)[0]==='+'?'#0a8a4a':String(v)[0]==='-'?'#c92a2a':col}else if(j===8&&v==='Z'){box(x+W[j]-40,y+8,32,h-16,'#ffc7ce');col='#9c0006'}
+T(String(v),px,y+h/2,col,left?'left':'right',i?19:16,wt);x+=W[j]});box(0,y+h-1,w,1,'#e3e6eb')});
+return c}
+$('v5').addEventListener('click',e=>{const b=e.target;if(b.id==='rptd'){const a=document.createElement('a');a.href=tablePic().toDataURL('image/png');a.download='dse-sectors.png';a.click()}
+if(b.id==='rptc'){try{const c=tablePic();navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(ok=>c.toBlob(ok,'image/png'))})]).then(()=>done(b,'Copied'),()=>done(b,'Use Download'))}catch(_){done(b,'Use Download')}}});
+/* daily summary picture: same figures as the Daily review */
+function paintDay(){const c=$('rpcd'),A=(D.DB||[]).filter(o=>!SKIP.test(o[0]));if(!c||!A.length)return;
+const dt=D.cd||D.od||'',[x,chg]=D.idx,[a,d,u]=D.adv,S={};window.scData().rows.forEach(o=>{const g=S[o[0]]||(S[o[0]]={n:o[0],v:0,top:null});g.v+=num(o[6])?o[6]:0;if(num(o[4])&&(!g.top||o[4]>g.top.p))g.top={s:o[1],p:o[4],c:o[2],v:o[6],cat:o[9]}});
+const L=A.map(o=>({s:o[0],p:o[3],t:o[4],v:o[5],q:o[6],cat:o[7]})),top=(k,l=L,dir=-1)=>l.filter(o=>num(o[k])).sort((m,n)=>(m[k]-n[k])*dir).slice(0,10);
+const sec=Object.values(S).sort((m,n)=>n.v-m.v),trd=top('t'),
+td=[...document.querySelectorAll('#rvg td')].find(e=>e.textContent==='Previous turnover (Cr)'),pv=td?parseFloat(td.nextElementSibling.textContent.replace(/,/g,'')):NaN;
+paint(c,{ds:[dt],end:x,chg,turn:D.val/10,pturn:pv>0?pv:null,vs:' vs previous day',sub:'Dhaka Stock Exchange ('+dmy(dt)+'),  Up '+a+',  Down '+d+',  Unchanged '+u,
+sec,sum:window.scData().tot,gain:top('p',L.filter(o=>o.p>0)),lose:top('p',L.filter(o=>o.p<0),1),value:top('v'),vol:top('q'),trd,tdays:trd.length?1:0,
+cats:['A','B','Z'].map(k=>{const l=L.filter(o=>o.cat===k);return{k,n:l.length,up:l.filter(o=>o.p>0).length}}).filter(o=>o.n)},'');
+$('rpo').innerHTML='';$('rdsec').innerHTML=secTable({sec:sec.slice(0,10),secAll:sec,sum:window.scData().tot},' ('+dmy(dt)+')')}
+$('rvt').insertAdjacentHTML('beforebegin','<div class="s ms" style="margin-bottom:12px"><div class="mh a">Summary picture <button id="rdcp" style="padding:2px 10px">Copy picture</button> <button id="rddl" style="padding:2px 10px">Download</button></div><canvas id="rpcd" style="display:block;width:100%;max-width:720px;margin:0 auto" aria-label="Daily review summary picture"></canvas></div><div id="rdsec"></div>');
+$('v5').addEventListener('click',e=>{const b=e.target;if(b.id==='rddl'){const l=document.createElement('a');l.href=$('rpcd').toDataURL('image/png');l.download='dse-daily-review.png';l.click()}
+if(b.id==='rdcp'){try{navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(ok=>$('rpcd').toBlob(ok,'image/png'))})]).then(()=>done(b,'Copied'),()=>done(b,'Use Download'))}catch(_){done(b,'Use Download')}}});
+const safe=()=>{try{render()}catch(e){console.error(e);$('rpo').textContent='Report error: '+e.message}};
+const t0=tab;tab=function(n){t0(n);if(n===5)safe()};$('t5').onclick=()=>tab(5);
+const d0=drawMS;drawMS=function(){d0();snap();safe()};
+})();
+</script>
 <script async src="/.netlify/scripts/hud?variant=owner-private" data-nf-variant="owner-private" data-netlify-site-id="4c88521e-4b47-44dd-aac1-781488a54016" data-app-host="app.netlify.com"></script>

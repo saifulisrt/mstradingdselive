@@ -116,11 +116,11 @@ document.addEventListener('mouseout',e=>{if(sk(e))pp.style.display='none'});
 document.addEventListener('click',e=>{const t=sk(e);if(t)window.open(U(t.dataset.s),'_blank','noopener')});
 let DM={};
 function DP(s){const r=DM[s];return r&&r[8]!=null?[r[1],+(r[1]-r[2]).toFixed(2),r[8],r[9]]:null}
-function drawDB(){const A=D.DB||[],q=$('dq').value.trim().toUpperCase(),c=$('dc2').value,k=$('ds').value;DM={};A.forEach(r=>DM[r[0]]=r);
-const cs=[...new Set(A.map(r=>r[7]).filter(Boolean))].sort(),sel=$('dc2');if(sel.dataset.n!==cs.join()){sel.replaceChildren(new Option('All categories',''),...cs.map(x=>new Option(x,x)));sel.dataset.n=cs.join();sel.value=cs.includes(c)?c:''}
+function drawDB(){const A=D.DB||[],q=$('dq').value.trim().toUpperCase(),c=$('dc2').value,k=$('ds').value;DM={};A.forEach(r=>{const z=(window.dseCat||{})[r[0]];if(z)r[7]=z;DM[r[0]]=r});
+const cs=[...new Set([...'ABNZ',...A.map(r=>r[7]).filter(Boolean)])].sort(),sel=$('dc2');if(sel.dataset.n!==cs.join()){sel.replaceChildren(new Option('All categories',''),...cs.map(x=>new Option(x,x)));sel.dataset.n=cs.join();sel.value=cs.includes(c)?c:''}
 const R=A.filter(r=>(!q||r[0].toUpperCase().includes(q))&&(!sel.value||r[7]===sel.value)).sort((a,b)=>k==='-3'?a[3]-b[3]:b[+k]-a[+k]);
 $('dcards').innerHTML=[['Gainers',A.filter(r=>r[3]>0).length,'up'],['Losers',A.filter(r=>r[3]<0).length,'dn'],['Unchanged',A.filter(r=>r[3]===0).length,''],['Value (Cr)',f(A.reduce((s,r)=>s+r[5],0),1),'']].map(([a,b,z])=>'<div class="c"><span>'+a+'</span><b class="'+z+'">'+b+'</b></div>').join('');
-$('dt').innerHTML=row(['Code','Cat','Close','Change','% Chg','Trades','Value (Cr)','Volume'],'th')+R.map(r=>row([sy(r[0]),esc(r[7]),f(r[1],2),{c:cl(r[2]),v:(r[2]>0?'+':'')+f(r[2],2)},{c:cl(r[3]),v:pc(r[3])},(r[4]==null?'—':f(r[4])),f(r[5],1),f(r[6])])).join('');
+$('dt').innerHTML=row(['Code','Cat','Close','Change','% Chg','Trades','Value (Cr)','Volume'],'th')+R.map(r=>row([sy(r[0]),r[7]==='Z'?'<span class="dn"><b>Z</b></span>':esc(r[7]),f(r[1],2),{c:cl(r[2]),v:(r[2]>0?'+':'')+f(r[2],2)},{c:cl(r[3]),v:pc(r[3])},(r[4]==null?'—':f(r[4])),f(r[5],1),f(r[6])])).join('');
 $('dn').textContent='Showing '+R.length+' of '+A.length+' stocks · hover a code for today\u2019s range, click for its BullBD chart. Every stock in the live feed is listed; category shows only where the workbook knows it.'}
 ['dq','dc2','ds'].forEach(i=>$(i)['on'+(i==='dq'?'input':'change')]=drawDB);
 function tab(n){$('v1').style.display=n===1?'':'none';$('v2').style.display=n===2?'':'none';$('t1').className=n===1?'p':'';$('t2').className=n===2?'p':''}
@@ -345,7 +345,7 @@ $('sct').innerHTML=row(['SL','Sector','Value (Cr)','Share','Top ticker','LTP','C
 return row([i+1,'<span class="sc" data-s="'+esc(o.n)+'">'+esc(o.n)+'</span>','<span style="display:inline-block;min-width:70px;background:linear-gradient(90deg,rgba(29,78,216,.28) '+w+'%,transparent '+w+'%)">'+f(o.v,2)+'</span>',sh(o.v).toFixed(2)+'%'].concat(t?[sy(t[1]),f2(t[2],2),chg(t[3]),pct(t[4]),cnt(t[5]),f2(t[6],2),cnt(t[7]),pct(t[8]),esc(t[9]||'')]:Array(9).fill('')))}).join('')+row(['','Total',f(sum,2),sh(sum).toFixed(2)+'%','','','','','','','','','']);
 const q=$('scq').value.trim().toUpperCase(),sc=sel.value,k=+$('sco').value,ix=Math.abs(k),sn=k<0?-1:1,
 R=rows.filter(r=>(!sc||r[0]===sc)&&(!q||r[1].toUpperCase().includes(q))).sort((a,b)=>(nn(b[ix])?b[ix]*sn:-Infinity)-(nn(a[ix])?a[ix]*sn:-Infinity));
-$('scd').innerHTML=row(['SL','Sector','Ticker','LTP','Today change','% Change','Trade No','Value (CR)','Volume','Vol % Chg','Category'],'th')+R.map((r,i)=>row([i+1,esc(r[0]),sy(r[1]),f2(r[2],2),chg(r[3]),pct(r[4]),cnt(r[5]),f2(r[6],2),cnt(r[7]),pct(r[8]),esc(r[9]||'')])).join('');
+$('scd').innerHTML=row(['SL','Sector','Ticker','LTP','Today change','% Change','Trade No','Value (CR)','Volume','Vol % Chg','Category'],'th')+R.map((r,i)=>row([i+1,esc(r[0]),sy(r[1]),f2(r[2],2),chg(r[3]),pct(r[4]),cnt(r[5]),f2(r[6],2),cnt(r[7]),pct(r[8]),r[9]==='Z'?'<span class="dn"><b>Z</b></span>':esc(r[9]||'')])).join('');
 $('scn').textContent='Showing '+R.length+' of '+rows.length+' stocks \u00b7 '+(live?'prices, value and volume from the live feed / Desh Board':'workbook snapshot, '+((D.SX||{}).lb||''))+' \u00b7 click a sector name to filter. Sector mapping and trade counts come from the workbook; Top ticker is the best % gainer in the sector, as in the workbook.'}
 function drawRV(){return;const m=(D.RV||{}).m;
 if(!m){$('rvh').textContent='No Review sheet found in the loaded workbook.';$('rvg').innerHTML=$('rvt').innerHTML=$('rvn').textContent='';return}
@@ -498,10 +498,10 @@ purge();saveHS();fromBook();dc();drawDB();drawMS();
 </script><script>
 (function(){
 document.querySelector('#t7').insertAdjacentHTML('afterend','<button id="t8">Charts</button>');
-const T=[['move','Pointer'],['trend','Trend line'],['hline','Horizontal'],['rect','Box'],['fib','Fibonacci'],['pen','Pen'],['text','Text'],['erase','Eraser']];
-document.querySelector('.w').insertAdjacentHTML('beforeend',`<div id="v8" style="display:none"><div class="bar"><input id="cs" list="cl" placeholder="Stock code"><datalist id="cl"></datalist><select id="ch2"></select><select id="cr"><option value="30">30 sessions</option><option value="60">60 sessions</option><option value="130" selected>6 months</option><option value="999">All</option></select><button id="cprev" aria-label="Previous stock">◀ Prev</button><button id="cnext" aria-label="Next stock">Next ▶</button><select id="cg" aria-label="Stocks to switch through"><option value="h">Switch: my holdings</option><option value="w">Switch: watchlist</option><option value="a">Switch: all stocks</option></select><span class="n" id="cpos"></span><button id="cfs">Full screen</button></div>
+const T=[['move','Pointer'],['trend','Trend line'],['hline','Horizontal'],['rect','Box'],['para','Parallel'],['zig','Zigzag'],['fib','Fibonacci'],['pen','Pen'],['text','Text'],['erase','Eraser']];
+document.querySelector('.w').insertAdjacentHTML('beforeend',`<div id="v8" style="display:none"><div class="bar"><input id="cs" list="cl" placeholder="Stock code"><datalist id="cl"></datalist><select id="ch2"></select><select id="cr"><option value="30">30 sessions</option><option value="60">60 sessions</option><option value="130" selected>6 months</option><option value="999">All</option></select><button id="cprev" aria-label="Previous stock">◀ Prev</button><button id="cnext" aria-label="Next stock">Next ▶</button><select id="cg" aria-label="Stocks to switch through"><option value="h">Switch: my holdings</option><option value="w">Switch: watchlist</option><option value="a">Switch: all stocks</option></select><span class="n" id="cpos"></span><button id="cfs">Full screen</button><button id="ccopy">Copy chart</button></div>
 <div id="cbox" style="background:var(--bg)"><div class="bar" id="ct">${T.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('')}<input type="color" id="cc" value="#2f6fed" aria-label="Drawing color" style="width:44px;height:36px;padding:3px"><input id="ctx" placeholder="Text to place" style="width:140px"><button id="cu">Undo</button><button id="cx">Clear drawings</button></div>
-<div class="n">Switch stocks with the arrow keys, the mouse wheel over the chart, or Prev / Next.</div><div class="n" id="ci" style="white-space:pre-wrap"></div><div class="c" style="padding:4px"><svg id="cv" style="display:block;width:100%;user-select:none"></svg></div></div></div>`);
+<div class="n">Switch stocks with the arrow keys, the mouse wheel over the chart, or Prev / Next.</div><div class="n" id="ci" style="white-space:pre-wrap;font-weight:700;font-size:15px;color:var(--tx)"></div><div class="c" style="padding:4px"><svg id="cv" style="display:block;width:100%;user-select:none"></svg></div></div></div>`);
 let sym='',tool='move',A=[],G=null,draft=null,store={};
 try{store=JSON.parse(localStorage.getItem('dsedraw'))||{}}catch(_){}
 const save=()=>{try{localStorage.setItem('dsedraw',JSON.stringify(store))}catch(_){}},list=()=>store[sym]||(store[sym]=[]),V=$('cv'),
@@ -509,13 +509,16 @@ day=d=>d.slice(6)+'-'+d.slice(4,6)+'-'+d.slice(0,4),esc2=x=>String(x).replace(/[
 /* points are saved as date + price, so drawings stay in place when new days arrive */
 const xi=p=>{let i=A.findIndex(a=>a.d>=p.d);return(i<0?A.length-1:i)+p.o},X=p=>G.l+(xi(p)+.5)*G.w,Y=v=>G.t+(G.hi-v)/(G.hi-G.lo)*G.h;
 function pt(e){const b=V.getBoundingClientRect(),i=(e.clientX-b.left-G.l)/G.w-.5,k=Math.max(0,Math.min(A.length-1,Math.round(i)));return{d:A[k].d,o:i-k,p:G.hi-(e.clientY-b.top-G.t)/G.h*(G.hi-G.lo)}}
-function shape(q,i){const c=q.c,a=q.a[0],b=q.a[q.a.length-1],ln=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/>`,tx=(x,y,t)=>`<text x="${x}" y="${y}" fill="${c}" font-size="12">${esc2(t)}</text>`;let m='';
+function shape(q,i){const c=q.c,a=q.a[0],b=q.a[q.a.length-1],ln=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/>`,tx=(x,y,t,z=12,w=400)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-weight="${w}">${esc2(t)}</text>`;let m='';
 if(q.t==='trend')m=ln(X(a),Y(a.p),X(b),Y(b.p));
 if(q.t==='hline')m=ln(G.l,Y(a.p),G.W-G.r,Y(a.p))+tx(G.l+4,Y(a.p)-4,f(a.p,2));
-if(q.t==='rect')m=`<rect x="${Math.min(X(a),X(b))}" y="${Math.min(Y(a.p),Y(b.p))}" width="${Math.abs(X(b)-X(a))}" height="${Math.abs(Y(b.p)-Y(a.p))}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="2"/>`;
+if(q.t==='rect'){const hi=Math.max(a.p,b.p),lw=Math.min(a.p,b.p),x0=Math.min(X(a),X(b));m=`<rect x="${x0}" y="${Math.min(Y(a.p),Y(b.p))}" width="${Math.abs(X(b)-X(a))}" height="${Math.abs(Y(b.p)-Y(a.p))}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="2"/>`+tx(x0+4,Y(hi)-5,f(hi,2),13,700)+tx(x0+4,Y(lw)+16,f(lw,2),13,700)}
+if(q.t==='para'){const a1=q.a[0],b1=q.a[1],c1=q.a[2];let dp=0;if(c1){const dx=xi(b1)-xi(a1);dp=c1.p-(dx?a1.p+(b1.p-a1.p)*(xi(c1)-xi(a1))/dx:a1.p)}
+const x1=X(a1),x2=X(b1),y1=Y(a1.p),y2=Y(b1.p),y3=Y(a1.p+dp),y4=Y(b1.p+dp);m=`<polygon points="${x1},${y1} ${x2},${y2} ${x2},${y4} ${x1},${y3}" fill="${c}" fill-opacity=".1"/>`+ln(x1,y1,x2,y2)+ln(x1,y3,x2,y4)+ln(x1,(y1+y3)/2,x2,(y2+y4)/2).replace('stroke-width="2"','stroke-width="1" stroke-dasharray="5 4"')}
 if(q.t==='fib')m=[0,.236,.382,.5,.618,.786,1].map(r=>{const v=b.p+(a.p-b.p)*r;return ln(X(a),Y(v),X(b),Y(v))+tx(Math.max(X(a),X(b))+4,Y(v)+4,(r*100).toFixed(1)+'% '+f(v,2))}).join('');
+if(q.t==='zig')m=`<polyline points="${q.a.map(p=>X(p)+','+Y(p.p)).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/>`+q.a.map(p=>tx(X(p)+4,Y(p.p)-6,f(p.p,2),11,700)).join('');
 if(q.t==='pen')m=`<polyline points="${q.a.map(p=>X(p)+','+Y(p.p)).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/>`;
-if(q.t==='text')m=tx(X(a),Y(a.p),q.s);
+if(q.t==='text')m=tx(X(a),Y(a.p),q.s,20,700);
 return`<g data-i="${i}">${m}</g>`}
 function render(){const W=V.clientWidth||800,H=Math.max(360,Math.round(innerHeight*(document.fullscreenElement?.8:.65)));V.setAttribute('height',H);V.style.touchAction=tool==='move'?'pan-y':'none';
 A=sym?series(sym).slice(-+$('cr').value):[];
@@ -530,16 +533,26 @@ V.innerHTML=m+list().map(shape).join('')+(draft?shape(draft,-1):'');info(n-1);cr
 function info(i){const{d,r}=A[i];$('ci').textContent=`${sym}   ${day(d)}   O ${r[0]>0?f(r[0],2):'-'}   H ${f(r[1],2)}   L ${f(r[2],2)}   C ${f(r[3],2)}${r[4]!=null?'   Vol '+f(r[4]):''}   (${n0()} sessions)`}
 const n0=()=>A.length;
 function pick(s){sym=String(s).trim().toUpperCase();$('cs').value=sym;draft=null;render();pos()}
-function setTool(t){tool=t;draft=null;$('ct').querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===t?'p':'');render()}
+function finZ(){if(draft&&draft.t==='zig'){const a=draft.a.slice(0,-1).filter((p,i,r)=>!i||p.d!==r[i-1].d||Math.abs(p.p-r[i-1].p)>1e-9);if(a.length>1){draft.a=a;list().push(draft);save()}draft=null}}
+function setTool(t){finZ();tool=t;draft=null;$('ct').querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===t?'p':'');render()}
 $('ct').onclick=e=>{if(e.target.dataset.t)setTool(e.target.dataset.t)};
 V.onpointerdown=e=>{if(!G||tool==='move')return;
 if(tool==='erase'){const g=e.target.closest('[data-i]');if(g){list().splice(+g.dataset.i,1);save();render()}return}
-const p=pt(e),q={t:tool,c:$('cc').value,a:[p]};
+const p=pt(e);
+if(tool==='zig'){if(!draft||draft.t!=='zig')draft={t:'zig',c:$('cc').value,a:[p,p]};else{draft.a[draft.a.length-1]=p;draft.a.push(p)}$('ci').textContent='Click each point; double-click to finish the zigzag.';render();return}
+if(tool==='para'&&draft&&draft.w){draft.a[2]=p;list().push(draft);save();draft=null;render();return}
+const q={t:tool,c:$('cc').value,a:[p]};
 if(tool==='hline'||tool==='text'){if(tool==='text'){q.s=$('ctx').value.trim();if(!q.s){$('ctx').focus();$('ci').textContent='Type the text in the box first, then tap the chart.';return}}list().push(q);save()}
 else{draft=q;V.setPointerCapture(e.pointerId)}render()};
-V.onpointermove=e=>{if(!G)return;const p=pt(e);if(draft){if(draft.t==='pen')draft.a.push(p);else draft.a[1]=p;render()}else{const i=Math.round(xi(p));if(A[i])info(i)}};
-V.onpointerup=()=>{if(draft&&draft.a.length>1){list().push(draft);save()}draft=null;render()};
+V.onpointermove=e=>{if(!G)return;const p=pt(e);if(draft){if(draft.t==='pen')draft.a.push(p);else if(draft.t==='zig')draft.a[draft.a.length-1]=p;else if(draft.t==='para'&&draft.w)draft.a[2]=p;else draft.a[1]=p;render()}else{const i=Math.round(xi(p));if(A[i])info(i)}};
+V.onpointerup=()=>{if(draft&&draft.t==='zig')return;if(draft&&draft.t==='para'){if(!draft.w&&draft.a.length>1){draft.w=1;draft.a[2]=draft.a[1];render();$('ci').textContent='Now click to set the width of the parallel channel.';return}if(draft.w)return}if(draft&&draft.a.length>1){list().push(draft);save()}draft=null;render()};
+V.ondblclick=()=>{finZ();render()};
 V.onpointercancel=()=>{draft=null;render()};
+$('ccopy').onclick=()=>{const b=$('ccopy');if(!G)return;const cs=getComputedStyle(document.documentElement),cv=k=>cs.getPropertyValue('--'+k).trim()||'#888',W=V.clientWidth,H=V.clientHeight,k=2,c0=V.cloneNode(true);c0.querySelectorAll('.xh').forEach(x=>x.remove());c0.removeAttribute('style');c0.setAttribute('width',W);c0.setAttribute('height',H);c0.setAttribute('font-family','Arial,sans-serif');info(A.length-1);const head=$('ci').textContent.replace(/\s{2,}/g,'   ');
+const s=new XMLSerializer().serializeToString(c0).replace(/var\(--(\w+)\)/g,(m,x)=>cv(x));
+const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W*k;c.height=(H+40)*k;const g=c.getContext('2d');g.scale(k,k);g.fillStyle=cv('bg');g.fillRect(0,0,W,H+40);g.fillStyle=cv('tx');g.font='bold 15px Arial,sans-serif';g.fillText(head,10,26);g.drawImage(im,0,40,W,H);
+c.toBlob(async bl=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':bl})]);b.textContent='Copied ✓'}catch(_){const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=sym+'-chart.png';a.click();b.textContent='Saved as PNG'}setTimeout(()=>b.textContent='Copy chart',2000)})};
+im.onerror=()=>{b.textContent='Copy failed';setTimeout(()=>b.textContent='Copy chart',2000)};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)};
 $('cu').onclick=()=>{list().pop();save();render()};
 $('cx').onclick=()=>{const b=$('cx');if(!b.dataset.c){b.dataset.c=1;b.textContent='Click again to clear';setTimeout(()=>{delete b.dataset.c;b.textContent='Clear drawings'},3000);return}delete b.dataset.c;b.textContent='Clear drawings';store[sym]=[];save();render()};
 $('cs').onchange=e=>pick(e.target.value);$('ch2').onchange=e=>{if(e.target.value)pick(e.target.value)};$('cr').onchange=render;
@@ -739,6 +752,126 @@ if(b.id==='rdcp'){try{navigator.clipboard.write([new ClipboardItem({'image/png':
 const safe=()=>{try{render()}catch(e){console.error(e);$('rpo').textContent='Report error: '+e.message}};
 const t0=tab;tab=function(n){t0(n);if(n===5)safe()};$('t5').onclick=()=>tab(5);
 const d0=drawMS;drawMS=function(){d0();snap();safe()};
+})();
+</script>
+<script>
+/* ===== MARKET BREADTH CHART ===== */
+(function(){
+const top=document.querySelector('.top');if(!top)return;
+top.insertAdjacentHTML('afterend','<div class="c" style="margin-bottom:14px"><span>Market breadth</span><div id="bdbar" role="img" style="display:flex;height:10px;margin:8px 0;background:var(--bd)"></div><div id="bdtx" style="display:flex;gap:16px;flex-wrap:wrap;font-weight:600"></div><span id="bdsrc"></span></div>');
+let last='';
+function show(){const A=D.adv;if(!A)return;const[a,d,u]=A.map(Number),n=a+d+u;if(!(n>0))return;
+const O=D.OF&&D.OF.dt===D.cd&&D.OF.a===a&&D.OF.d===d&&D.OF.u===u,key=A.join()+O;if(key===last)return;last=key;
+const part=(v,c)=>'<i style="width:'+(v/n*100)+'%;background:'+c+'"></i>';
+$('bdbar').innerHTML=part(a,'var(--up)')+part(d,'var(--dn)')+part(u,'var(--mut)');
+const item=(l,v,c)=>'<div style="color:'+c+'">'+l+' '+v+' ('+(v/n*100).toFixed(1)+'%)</div>';
+$('bdtx').innerHTML=item('Advanced',a,'var(--up)')+item('Declined',d,'var(--dn)')+item('Unchanged',u,'var(--mut)');
+$('bdbar').setAttribute('aria-label','Advanced '+a+', declined '+d+', unchanged '+u);
+$('bdsrc').textContent=n+' issues. '+(O?'Official DSE figures.':'Not the official DSE summary, so these may differ from the DSE website.')}
+show();setInterval(show,1500);
+})();
+</script>
+<script>
+/* ===== FUNDAMENTALS TAB ===== */
+(function(){
+const t1=document.getElementById('t1'),v1=document.getElementById('v1');if(!t1||!v1)return;
+const bar=t1.parentNode;bar.insertAdjacentHTML('beforeend','<button id="tf">Fundamentals</button>');
+v1.parentNode.insertAdjacentHTML('beforeend','<div id="vf" style="display:none"><div class="bar" id="fsub"><button data-p="r" class="p">Stock report</button><button data-p="i">Institutional changes</button></div><div id="fpr"><div class="bar"><select id="fcat"><option value="">All categories</option><option>A</option><option>B</option><option>N</option><option>Z</option></select><input id="fcode" list="flist" placeholder="Trading code"><datalist id="flist"></datalist><button id="fgo">Show report</button><button id="fimg">Save image</button><button id="fcp">Copy image</button><button id="fprt">Print (1 page)</button></div><div style="display:none"><input id="furl"><button id="fsave"></button></div><div class="n" id="fmsg"></div><div id="frep"></div></div><div id="fpi" style="display:none"><div class="bar"><button id="ifetch" class="p">Fetch / update all stocks</button><button id="istop">Stop</button><select id="iper"></select><select id="icat"><option value="">All categories</option><option>A</option><option>B</option><option>N</option><option>Z</option></select><button id="iimg">Save image</button><button id="icp">Copy image</button><button id="iprt">Print</button><button id="ixls">Excel (all stocks)</button><button id="icsv">CSV (all stocks)</button></div><div class="n" id="imsg"></div><div id="ires"></div></div></div>');
+const q=i=>document.getElementById(i),V=q('vf');let cur='',busy=0;
+const get=k=>{try{return localStorage.getItem(k)||''}catch(_){return''}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+const DEF='https://script.google.com/macros/s/AKfycbysnyLeYh0L3tvadpcz9I1O4oQxppLdHtx6oGdVOKv7XiJnomRWjLAMcxBfQrjA_u-KXA/exec';
+function list(){const c=q('fcat').value;q('flist').innerHTML=(D.DB||[]).filter(r=>!c||r[7]===c).map(r=>r[0]).sort().map(s=>'<option value="'+esc(s)+'">').join('')}
+q('fcat').onchange=list;
+bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tf'){[...V.parentNode.children].forEach(x=>{if(/^v\d+$/.test(x.id))x.style.display='none'});bar.querySelectorAll('button[id^=t]').forEach(x=>x.className='');b.className='p';V.style.display='';list()}else{V.style.display='none';q('tf').className=''}});
+const n=(v,d=2)=>v==null||!isFinite(v)?'-':(+v).toFixed(d),cr=v=>v==null?'-':n(v/10),s=v=>esc(v==null||v===''?'-':v);
+const table=(t,rows)=>'<h2>'+t+'</h2><div class="s"><table>'+rows.map((r,i)=>'<tr>'+r.map(c=>i%2?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr>').join('')+'</table></div>';
+const card=(t,body)=>'<div class="c"><span>'+t+'</span><svg viewBox="0 0 300 160" width="100%" fill="currentColor" font-size="11" text-anchor="middle">'+body+'</svg></div>';
+function plot(t,lab,val,line){const m=Math.max(0,...val.map(v=>v||0)),lo=Math.min(0,...val.map(v=>v||0)),sp=m-lo||1,w=300/(val.length||1),Y=v=>18+(m-v)/sp*115;let o='',p=[];
+val.forEach((v,i)=>{const x=w*i+w/2;o+='<text x="'+x+'" y="156">'+s(lab[i])+'</text>';if(v==null)return;const y=Y(v);p.push(x+','+y);o+=line?'<circle cx="'+x+'" cy="'+y+'" r="4" style="fill:var(--dn)"/>':'<rect x="'+(x-12)+'" width="24" y="'+Math.min(y,Y(0))+'" height="'+Math.abs(Y(0)-y)+'" style="fill:var(--'+(v<0?'dn':'ac')+')"/>';o+='<text x="'+x+'" y="'+(Math.min(y,line?y:Y(0))-6)+'">'+n(v)+'</text>'});
+return card(t,(line?'<polyline fill="none" style="stroke:var(--dn);stroke-width:2" points="'+p.join(' ')+'"/>':'')+o)}
+const NM=['Sponsor/Director','Govt','Institute','Foreign','Public'],CO=['#4f81bd','#8064a2','#9bbb59','#f79646','#4bacc6'];
+function pie(v){let a=0,o='';v.forEach((p,i)=>{const L=2*Math.PI*50;o+='<circle cx="80" cy="80" r="50" fill="none" stroke="'+CO[i]+'" stroke-width="40" stroke-dasharray="'+p/100*L+' '+L+'" stroke-dashoffset="'+(-a/100*L)+'"/>';a+=p;o+='<rect x="168" y="'+(30+i*22)+'" width="10" height="10" fill="'+CO[i]+'"/><text x="184" y="'+(39+i*22)+'" text-anchor="start">'+NM[i].split('/')[0]+' '+n(p)+'</text>'});return card('Share holding (%)',o)}
+function render(d){const live=(D.CS||{})[d.code],ltp=live&&live[3]>0?live[3]:d.ltp,Yr=d.years||[],H=d.holding||[],last=H[H.length-1],prev=H[H.length-2],sh=d.shares?d.shares/1e7:null,eps=[...Yr].reverse().find(y=>y.eps!=null),Q=d.quarter||[],yl=Yr.map(y=>y.year),col=k=>Yr.map(y=>y[k]),loans=d.shortLoan==null&&d.longLoan==null?null:(d.shortLoan||0)+(d.longLoan||0);
+let h=table('Basic and market information: '+s(d.code),[['Trading code','LTP','Category','52-week range','Sector','Year end'],[s(d.code),n(ltp),d.cat==='Z'?'<span class="dn"><b>Z</b></span>':s(d.cat),s(d.range),s(d.sector),s(d.yearEnd)],['Total shares (Cr)','Reserve (Cr)','Auth. cap (Cr)','Paid-up cap (Cr)','Market cap (Cr)','Total loans (Cr)'],[n(sh),cr(d.reserve),cr(d.auth),cr(d.paid),cr(d.mcap),cr(loans)]]);
+if(last){const rows=H.map(x=>[s(x.date),...x.v.map(v=>n(v))]);if(prev)rows.push(['Change',...last.v.map((v,i)=>cv(v-prev.v[i]))]);if(sh)rows.push(['Shares (Cr)',...last.v.map(v=>n(sh*v/100))]);h+='<h2>Share holding percentage</h2><div class="s"><table><tr>'+['As on',...NM].map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>'}
+h+=table('Financial performance',[['Quarter EPS','Q1','Q2','Q3'],['EPS',...[0,1,2].map(i=>cv(Q[i],3))]]);
+if(Yr.length)h+='<div class="s"><table><tr><th>Year</th>'+yl.map(y=>'<th>'+y+'</th>').join('')+'</tr>'+[['EPS','eps'],['Profit (Cr)','profit'],['Dividend %','dividend'],['Dividend yield %','yield'],['NAV','nav']].map(([l,k])=>'<tr><td>'+l+'</td>'+Yr.map(y=>'<td>'+(k==='profit'?sg(y[k],cr(y[k])):k==='dividend'?s(y[k]):cv(y[k]))+'</td>').join('')+'</tr>').join('')+'</table></div>';
+h+=table('Dividend and loans',[['Latest dividend','P/E (annual EPS)','Short-term loan (Cr)','Long-term loan (Cr)'],[s(d.latestDiv),eps&&eps.eps>0?n(ltp/eps.eps):'-',cr(d.shortLoan),cr(d.longLoan)]]);h+='<div class="s"><table><tr><th style="width:190px">Cash dividend</th><td style="text-align:left;white-space:normal">'+s(d.cash)+'</td></tr><tr><th>Stock dividend (bonus)</th><td style="text-align:left;white-space:normal">'+s(d.stock)+'</td></tr></table></div>';
+h+=tech(d,ltp,eps,Yr,last,prev);h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:14px">'+plot('Movement of EPS',yl,col('eps'),1)+plot('Movement of profit (Cr)',yl,col('profit').map(v=>v==null?null:v/10),1)+plot('Dividend yield (%)',yl,col('yield'))+plot('Quarterly EPS',['Q1','Q2','Q3'],Q)+(last?pie(last.v)+(sh?plot('No. of shares (Cr)',['Sponsor','Govt','Inst.','Foreign','Public'],last.v.map(v=>sh*v/100)):''):'')+'</div>';
+q('frep').innerHTML=h;q('fmsg').textContent='Fetched from DSE '+new Date(d.time).toLocaleString('en-GB')}
+async function load(){const u=DEF,c=q('fcode').value.trim().toUpperCase();if(!u){q('fmsg').textContent='Paste your fundamentals script URL and press Save URL.';return}if(!c)return;const id=++busy;if(c!==cur){q('frep').innerHTML='';cur=c}q('fmsg').textContent='Loading '+c+'…';
+try{const d=await(await fetch(u+'?code='+encodeURIComponent(c),{cache:'no-store'})).json();if(d.error)throw new Error(d.error);if(id===busy)render(d)}catch(e){if(id===busy)q('fmsg').textContent='Could not load '+c+': '+e.message}}
+
+/* ---- colours, techno-funda report, one-page image, institute changes, bulk download ---- */
+const sg=(v,t)=>v==null||!isFinite(v)?'-':'<span class="'+(v>0?'up':v<0?'dn':'')+'">'+t+'</span>',cv=(v,d=2)=>sg(v,n(v,d));
+function tech(d,ltp,eps,Yr,last,prev){let S=[];try{S=series(d.code).map(a=>a.r)}catch(_){}if(S.length<5)return'';
+const C=S.map(r=>r[3]),V=S.map(r=>r[4]||0),sma=k=>C.length>=k?C.slice(-k).reduce((a,b)=>a+b,0)/k:null,p=C[C.length-1],m=Math.min(14,C.length-1);let g=0,l=0;for(let i=C.length-m;i<C.length;i++){const x=C[i]-C[i-1];x>0?g+=x:l-=x}
+const rsi=l===0?100:100-100/(1+g/l),hi=Math.max(...S.map(r=>r[1])),lo=Math.min(...S.map(r=>r[2])),s20=sma(20),s50=sma(50),k=Math.min(20,V.length),av=V.slice(-k).reduce((a,b)=>a+b,0)/k,vr=V[V.length-1]/(av||1),pos=(p-lo)/((hi-lo)||1)*100;
+const ny=[...Yr].reverse().find(y=>y.nav!=null),nav=ny&&ny.nav,yy=[...Yr].reverse().find(y=>y.yield!=null),pe=eps&&eps.eps>0?ltp/eps.eps:null,pn=nav>0?ltp/nav:null,ic=last&&prev?last.v[2]-prev.v[2]:null,R=[];
+const A=(grp,met,val,sig,c)=>R.push([grp,met,val,sig,c]);
+if(s20!=null)A('Technical','Price vs 20-day average',n(p)+' / '+n(s20),p>s20?'Above':'Below',p>s20?'up':'dn');
+if(s20!=null&&s50!=null)A('Technical','20-day vs 50-day average',n(s20)+' / '+n(s50),s20>s50?'Uptrend':'Downtrend',s20>s50?'up':'dn');
+A('Technical','RSI (14)',n(rsi,1),rsi>70?'Overbought':rsi<30?'Oversold':'Neutral',rsi>70?'dn':rsi<30?'up':'');
+A('Technical','Position in '+S.length+'-session range',n(pos,0)+'% ('+n(lo)+' – '+n(hi)+')',pos>66?'Near high':pos<33?'Near low':'Mid range',pos>66?'up':pos<33?'dn':'');
+A('Technical','Volume vs 20-day average',n(vr,1)+'x',vr>1.5?'High volume':vr<.5?'Thin':'Normal',vr>1.5?'up':'');
+A('Fundamental','EPS (latest year)',eps?n(eps.eps):'-',eps?(eps.eps>0?'Profitable':'Loss'):'-',eps?(eps.eps>0?'up':'dn'):'');
+A('Fundamental','P/E',pe==null?'-':n(pe,1),pe==null?'-':pe<15?'Reasonable':pe>25?'Expensive':'Fair',pe==null?'':pe<15?'up':pe>25?'dn':'');
+A('Fundamental','P/NAV',pn==null?'-':n(pn),pn==null?'-':pn<1?'Below NAV':pn>3?'High premium':'Fair',pn==null?'':pn<1?'up':pn>3?'dn':'');
+A('Fundamental','Dividend yield',yy?n(yy.yield)+'%':'-',yy?(yy.yield>=3?'Good':yy.yield>0?'Low':'None'):'-',yy?(yy.yield>=3?'up':yy.yield>0?'':'dn'):'');
+A('Fundamental','Institute holding change',ic==null?'-':n(ic)+' pts',ic==null?'-':ic>0?'Buying':ic<0?'Selling':'Flat',ic>0?'up':ic<0?'dn':'');
+const sc=R.reduce((a,r)=>a+(r[4]==='up'?1:r[4]==='dn'?-1:0),0),vd=sc>=3?'Positive':sc<=-2?'Weak':'Neutral';
+return '<h2>Techno-funda summary: '+s(d.code)+' &nbsp;<span class="'+(sc>=3?'up':sc<=-2?'dn':'')+'">'+vd+' (score '+(sc>0?'+':'')+sc+')</span></h2><div class="s"><table><tr><th>Type</th><th>Indicator</th><th>Value</th><th>Signal</th></tr>'+R.map(r=>'<tr><td>'+r[0]+'</td><td style="text-align:left">'+r[1]+'</td><td>'+r[2]+'</td><td class="'+r[4]+'">'+r[3]+'</td></tr>').join('')+'</table></div><div class="n">Rule-based reading of price history and DSE fundamentals; for information only, not investment advice.</div>'}
+const RCSS='.rp{--up:#0a8a4a;--dn:#d23b3b;--ac:#1d4ed8;--bd:#cfd5dd;--mut:#5d6673;--tx:#14181f;--card:#fff;background:#fff;color:#14181f;font:13px/1.4 Arial,sans-serif;padding:14px}.rp table{border-collapse:collapse;width:100%}.rp th,.rp td{padding:3px 7px;border:1px solid #cfd5dd;text-align:right;white-space:nowrap}.rp th:first-child,.rp td:first-child{text-align:left}.rp th{background:#eef1f5;font-size:12px}.rp h2{font-size:14px;margin:10px 0 4px}.rp h1{font-size:19px;margin:0 0 4px}.rp .c{border:1px solid #cfd5dd;border-radius:6px;padding:6px}.rp .c span{color:#5d6673;font-size:12px}.rp .up{color:#0a8a4a;font-weight:600}.rp .dn{color:#d23b3b;font-weight:600}.rp .n{color:#5d6673;font-size:11px;margin:3px 0}.rp .s{margin-bottom:4px}.rp .t2{display:flex;gap:14px;align-items:flex-start}.rp .t2>div{flex:none}.rp .s,.rp .fz{overflow:visible!important;max-height:none!important}.rp th,.rp td{position:static!important}';
+async function raster(inner,W){
+/* measure inside an isolated frame, so the page's own CSS cannot change the layout between measuring and drawing */
+const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-99999px;top:0;width:3000px;height:400px;border:0';document.body.appendChild(f);
+await new Promise(ok=>{f.onload=ok;f.srcdoc='<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"><div class="rp" id="r" style="width:'+W+'px"><style>*{box-sizing:border-box}'+RCSS+'</style>'+inner+'</div></body></html>'});
+const dd=f.contentDocument,d=dd.getElementById('r');await new Promise(r=>setTimeout(r,60));
+W=Math.min(2600,Math.max(W,d.scrollWidth+2));d.style.width=W+'px';const H=d.scrollHeight+8;d.style.height=H+'px';
+const x=new XMLSerializer().serializeToString(d);f.remove();
+const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+x+'</foreignObject></svg>')});
+const k=Math.max(.5,Math.min(2,12000/W,12000/H,Math.sqrt(8e7/(W*H)))),c=document.createElement('canvas');c.width=Math.floor(W*k);c.height=Math.floor(H*k);const g=c.getContext('2d');g.scale(k,k);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);return c}
+async function act(kind,inner,name,msg){try{const c=await raster(inner,1100);
+if(kind==='png'){const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=name+'.png';a.click()}
+else if(kind==='copy')c.toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);msg.textContent='Image copied to clipboard'}catch(_){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';a.click();msg.textContent='Clipboard blocked, saved as PNG instead'}});
+else{const w=open('');if(!w){msg.textContent='Allow pop-ups to print';return}w.document.write('<title>'+name+'</title><style>@page{size:A4;margin:8mm}body{margin:0}img{display:block;max-width:100%;max-height:275mm;margin:auto}</style><img src="'+c.toDataURL('image/png')+'">');w.document.close();w.document.querySelector('img').onload=()=>w.print()}}catch(e){msg.textContent='Image failed: '+(e&&e.message||'could not render the report')}}
+const stamp=()=>new Date().toLocaleString('en-GB'),repHTML=()=>'<h1>'+s(cur)+' · Fundamental & technical report</h1><div class="n">Source: DSE · '+stamp()+'</div>'+q('frep').innerHTML;
+q('fimg').onclick=()=>cur&&act('png',repHTML(),'fundamental-'+cur,q('fmsg'));q('fcp').onclick=()=>cur&&act('copy',repHTML(),'fundamental-'+cur,q('fmsg'));q('fprt').onclick=()=>cur&&act('print',repHTML(),'fundamental-'+cur,q('fmsg'));
+q('fsub').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...q('fsub').children].forEach(x=>x.className=x===b?'p':'');q('fpr').style.display=b.dataset.p==='r'?'':'none';q('fpi').style.display=b.dataset.p==='i'?'':'none';if(b.dataset.p==='i')drawInst()};
+let FD={},LB={},stop=0;try{FD=JSON.parse(get('fdall'))||{}}catch(_){}
+let BAD={};try{BAD=JSON.parse(get('fdbad2'))||{}}catch(_){}
+function setCatMap(){let m0={};try{m0=JSON.parse(get('dsecat'))||{}}catch(_){}const m=window.dseCat=m0;for(const c in FD)if(/^[ABNZ]$/.test(FD[c].cat))m[c]=FD[c].cat;(D.DB||[]).forEach(r=>{if(m[r[0]])r[7]=m[r[0]]})}setCatMap();
+const fdb=v=>new Promise((ok,no)=>{const r0=indexedDB.open('dsefund',1);r0.onupgradeneeded=()=>r0.result.createObjectStore('f');r0.onerror=()=>no(r0.error);r0.onsuccess=()=>{const db=r0.result,t=db.transaction('f',v===undefined?'readonly':'readwrite'),o=t.objectStore('f'),r=v===undefined?o.get('fd'):o.put(v,'fd');t.oncomplete=()=>{db.close();ok(r.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}});
+const saveFD=()=>{setCatMap();fdb(FD).catch(()=>{q('imsg').textContent='Could not save to this browser; data is kept for this session only.'});try{localStorage.setItem('dsecat',JSON.stringify(window.dseCat));localStorage.removeItem('fdall')}catch(_){}};
+fdb().then(o=>{if(o){Object.assign(FD,o);for(const c in FD)if(/^TB\d/.test(c))delete FD[c];setCatMap();try{drawDB()}catch(_){}if(q('fpi').style.display!=='none')drawInst()}}).catch(()=>{});
+const cm=()=>{const o={};(D.DB||[]).forEach(r=>o[r[0]]=r[7]||'');for(const c in FD)if(FD[c].cat)o[c]=FD[c].cat;const z=window.dseCat||{};for(const c in z)o[c]=z[c];return o};
+function insMap(){const M={};for(const c in FD)(FD[c].hist||(FD[c].holding||[]).map(x=>[x.date,x.v[2]])).forEach(x=>{const t=Date.parse(String(x[0]).replace(/\(.*?\)/g,'').trim());if(isNaN(t))return;const dt=new Date(t),k=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');LB[k]=dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});(M[k]||(M[k]={}))[c]=x[1]});for(const k in M)if(Object.keys(M[k]).length<15)delete M[k];return M}
+const t20=(title,col,R,a,b)=>'<div><div style="text-align:center;font-weight:700;font-size:16px;color:'+col+';margin-bottom:3px">'+title+'</div><div class="s"><table><tr><th>SL</th><th>Ticker</th><th>as on '+LB[a]+'</th><th>as on '+LB[b]+'</th><th>Change</th><th>Cat</th></tr>'+(R.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r[0])+'</td><td>'+n(r[1])+'</td><td>'+n(r[2])+'</td><td>'+cv(r[3])+'</td><td>'+(r[4]==='Z'?'<span class="dn"><b>Z</b></span>':esc(r[4]))+'</td></tr>').join('')||'<tr><td colspan="6">No data</td></tr>')+'</table></div></div>';
+let lastInst='';
+function drawInst(){const M=insMap(),ks=Object.keys(M).sort().reverse(),sel=q('iper'),old=sel.value;sel.replaceChildren(...ks.slice(0,-1).map((k,i)=>new Option('Month-end '+LB[k]+' vs '+LB[ks[i+1]],k+'|'+ks[i+1])));if([...sel.options].some(o=>o.value===old))sel.value=old;
+if(!sel.value){lastInst='';q('ires').innerHTML='';q('imsg').textContent=Object.keys(FD).length?'Need holding data for at least two month-ends.':'Press "Fetch / update all stocks" to load institute % for every stock (takes a few minutes).';return}
+const[a,b]=sel.value.split('|'),cat=q('icat').value,C=cm(),R=Object.keys(M[a]).filter(c=>M[b][c]!=null&&(!cat||C[c]===cat)).map(c=>[c,M[a][c],M[b][c],M[a][c]-M[b][c],C[c]||'']),
+up=R.filter(r=>r[3]>0).sort((x,y)=>y[3]-x[3]).slice(0,20),dn=R.filter(r=>r[3]<0).sort((x,y)=>x[3]-y[3]).slice(0,20);
+lastInst='<h1>Institute (%) changes · '+LB[a]+' vs '+LB[b]+(cat?' · Category '+cat:'')+'</h1><div class="n">Last update '+stamp()+'</div><div class="t2">'+t20('Top 20 Institute (%) Increases','#0a8a4a',up,a,b)+t20('Top 20 Institute (%) Decreases','#d23b3b',dn,a,b)+'</div>';
+q('ires').innerHTML=lastInst+'<h2>All stocks ('+R.length+')</h2><div class="s fz"><table><tr><th>Ticker</th><th>as on '+LB[a]+'</th><th>as on '+LB[b]+'</th><th>Change</th><th>Category</th></tr>'+R.sort((x,y)=>x[0]<y[0]?-1:1).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+n(r[1])+'</td><td>'+n(r[2])+'</td><td>'+cv(r[3])+'</td><td>'+(r[4]==='Z'?'<span class="dn"><b>Z</b></span>':esc(r[4]))+'</td></tr>').join('')+'</table></div>';
+q('imsg').textContent=Object.keys(FD).length+' stocks stored · '+ks.length+' month-ends available'}
+q('iper').onchange=q('icat').onchange=drawInst;
+q('ifetch').onclick=async()=>{const u=DEF;stop=0;q('imsg').textContent='Building the stock list…';const all=new Set([...(D.DB||[]).map(r=>r[0]),...Object.keys(D.CS||{})]);let listed=0;
+try{const j=await(await fetch(u+'?list=1')).json();if(j.codes&&j.codes.length>100){all.clear();j.codes.forEach(c=>{c=String(c).toUpperCase();if(!/^TB\d/.test(c))all.add(c)});listed=all.size;for(const c in FD)if(!all.has(c))delete FD[c]}}catch(_){}
+const codes=[...all].filter(c=>/^[A-Z0-9][A-Z0-9_&-]*$/.test(c)&&c.length>=2&&!/^(00)?DSE/.test(c)&&!/^TB\d/.test(c)&&!(BAD[c]&&Date.now()-BAD[c]<216e5)&&!(FD[c]&&FD[c].hist&&Date.now()-Date.parse(FD[c].time)<6*36e5)).sort();let i=0,ok=0,bad=0;const FAIL={};
+const w=async()=>{while(i<codes.length&&!stop){const c=codes[i++];let d=null,er='';for(let t=0;t<3&&!d;t++){try{const j=await(await fetch(u+'?code='+encodeURIComponent(c))).json();if(!j.error&&j.code)d=j;else er=j.error||'empty reply'}catch(e){er=e.message}if(!d)await new Promise(r=>setTimeout(r,900*(t+1)))}if(d){d.hist=(d.holdingAll||d.holding.map(x=>[x.date,x.v[2]]));delete d.holdingAll;FD[c]=d;delete BAD[c];ok++}else{bad++;FAIL[c]=er;if(/not available/.test(er))BAD[c]=Date.now()}q('imsg').textContent='Fetching '+(ok+bad)+' / '+codes.length+' ('+bad+' failed)…';if((ok+bad)%25===0)saveFD()}};
+if(!codes.length){q('imsg').textContent='All stocks were updated in the last 6 hours.';drawInst();return}await Promise.all([w(),w(),w()]);saveFD();put('fdbad2',JSON.stringify(BAD));drawInst();try{drawDB()}catch(_){}q('imsg').textContent=Object.keys(FD).length+' stocks stored'+(listed?' of '+listed+' listed on DSE':'')+' · '+bad+' failed'+(stop?' (stopped)':'')+(bad?' → '+Object.entries(FAIL).slice(0,20).map(([c,m])=>c+' ('+String(m).slice(0,45)+')').join('; '):'');if(!listed)q('imsg').textContent+=' · update the Apps Script (list endpoint) to also include non-traded stocks'};
+q('istop').onclick=()=>{stop=1};
+const iact=k=>()=>{if(lastInst)act(k,lastInst,'institute-changes',q('imsg'))};q('iimg').onclick=iact('png');q('icp').onclick=iact('copy');q('iprt').onclick=iact('print');
+function allRows(){const C=cm(),H=['Code','Category','Sector','LTP','52-week range','Year end','Total shares','Reserve','Authorized cap','Paid-up cap','Market cap','Short loan','Long loan','Latest dividend','Cash dividend','Stock dividend','Latest year','EPS','NAV','Profit','Dividend','Yield','P/E','P/NAV','Holding date','Sponsor %','Govt %','Institute %','Foreign %','Public %','Institute change','Q1 EPS','Q2 EPS','Q3 EPS','Fetched'];
+return[H,...Object.keys(FD).sort().map(c=>{const d=FD[c],Yr=d.years||[],y=[...Yr].reverse().find(z=>z.eps!=null)||{},Hd=d.holding||[],a=Hd[Hd.length-1],b=Hd[Hd.length-2],L=(D.CS||{})[c],ltp=L&&L[3]>0?L[3]:d.ltp,Q=d.quarter||[];
+return[c,C[c]||d.cat||'',d.sector,ltp,d.range,d.yearEnd,d.shares,d.reserve,d.auth,d.paid,d.mcap,d.shortLoan,d.longLoan,d.latestDiv,d.cash,d.stock,y.year,y.eps,y.nav,y.profit,y.dividend,y.yield,y.eps>0?+(ltp/y.eps).toFixed(2):'',y.nav>0?+(ltp/y.nav).toFixed(2):'',a?a.date:'',...(a?a.v:['','','','','']),a&&b?+(a.v[2]-b.v[2]).toFixed(2):'',Q[0],Q[1],Q[2],d.time]})]}
+const noData=()=>{if(!Object.keys(FD).length){q('imsg').textContent='No data yet. Press "Fetch / update all stocks" first.';return true}};
+q('ixls').onclick=()=>{if(noData())return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(allRows()),'Fundamentals');const M=insMap(),ks=Object.keys(M).sort(),C=cm();
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Code','Category',...ks.map(k=>'Inst % '+LB[k])],...Object.keys(FD).sort().map(c=>[c,C[c]||'',...ks.map(k=>M[k][c]==null?'':M[k][c])])]),'Institute by month');XLSX.writeFile(wb,'dse-fundamentals-'+new Date().toISOString().slice(0,10)+'.xlsx')};
+q('icsv').onclick=()=>{if(noData())return;const t='\ufeff'+allRows().map(r=>r.map(v=>{v=v==null?'':String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='dse-fundamentals-'+new Date().toISOString().slice(0,10)+'.csv';a.click()};
+q('fgo').onclick=load;q('fcode').onchange=load;
+setInterval(()=>{if(cur&&V.style.display!=='none'&&!document.hidden)load()},300000);
 })();
 </script>
 <script async src="/.netlify/scripts/hud?variant=owner-private" data-nf-variant="owner-private" data-netlify-site-id="4c88521e-4b47-44dd-aac1-781488a54016" data-app-host="app.netlify.com"></script>

@@ -870,8 +870,33 @@ const noData=()=>{if(!Object.keys(FD).length){q('imsg').textContent='No data yet
 q('ixls').onclick=()=>{if(noData())return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(allRows()),'Fundamentals');const M=insMap(),ks=Object.keys(M).sort(),C=cm();
 XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Code','Category',...ks.map(k=>'Inst % '+LB[k])],...Object.keys(FD).sort().map(c=>[c,C[c]||'',...ks.map(k=>M[k][c]==null?'':M[k][c])])]),'Institute by month');XLSX.writeFile(wb,'dse-fundamentals-'+new Date().toISOString().slice(0,10)+'.xlsx')};
 q('icsv').onclick=()=>{if(noData())return;const t='\ufeff'+allRows().map(r=>r.map(v=>{v=v==null?'':String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='dse-fundamentals-'+new Date().toISOString().slice(0,10)+'.csv';a.click()};
+/* categories are also kept in the Apps Script, so a re-published site or a new device gets them back */
+(async()=>{try{const j=await(await fetch(DEF+'?cats=1',{cache:'no-store'})).json();if(j.cats&&Object.keys(j.cats).length){const m=Object.assign({},window.dseCat||{},j.cats);window.dseCat=m;try{localStorage.setItem('dsecat',JSON.stringify(m))}catch(_){}(D.DB||[]).forEach(r=>{if(m[r[0]])r[7]=m[r[0]]});try{drawDB()}catch(_){}}
+const mine=window.dseCat||{};if(Object.keys(mine).length&&Date.now()-(+get('catpush')||0)>864e5){await fetch(DEF,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({cats:mine})});put('catpush',String(Date.now()))}}catch(_){}})();
+/* background fill: fetch the DSE category for any stock that still has none, so the Dashboard shows A / B / N / Z for every stock */
+let fcRun=0;
+async function fillCats(){if(fcRun)return;let tried={};try{tried=JSON.parse(get('cattry'))||{}}catch(_){}const m=window.dseCat||(window.dseCat={});
+const need=[...new Set([...(D.DB||[]).map(r=>r[0]),...Object.keys(D.CS||{})])].filter(c=>/^[A-Z0-9][A-Z0-9_&-]*$/.test(c)&&c.length>=2&&!/^(00)?DSE/.test(c)&&!/^TB\d/.test(c)&&!m[c]&&!(tried[c]&&Date.now()-tried[c]<864e5));
+if(!need.length)return;fcRun=1;let i=0,n=0;
+const flush=()=>{try{localStorage.setItem('dsecat',JSON.stringify(m));put('cattry',JSON.stringify(tried))}catch(_){}(D.DB||[]).forEach(r=>{if(m[r[0]])r[7]=m[r[0]]});try{drawDB()}catch(_){}};
+const w=async()=>{while(i<need.length){const c=need[i++];try{const j=await(await fetch(DEF+'?code='+encodeURIComponent(c))).json();if(j&&/^[ABNZ]$/.test(j.cat)){m[c]=j.cat;n++}else tried[c]=Date.now()}catch(_){tried[c]=Date.now()}if(n&&n%20===0)flush()}};
+await Promise.all([w(),w(),w()]);flush();fcRun=0}
+setTimeout(fillCats,6000);setInterval(()=>{if(!document.hidden)fillCats()},600000);
 q('fgo').onclick=load;q('fcode').onchange=load;
 setInterval(()=>{if(cur&&V.style.display!=='none'&&!document.hidden)load()},300000);
+})();
+</script>
+<script>
+/* official DSE breadth wins over a synced snapshot, and survives a re-publish */
+(function(){
+try{const s=JSON.parse(localStorage.getItem('dseof')||'null');if(s&&!D.OF)D.OF=s}catch(_){}
+let sv='';
+function official(){const O=D.OF;if(!O||!isFinite(O.a+O.d+O.u))return;
+try{const j=JSON.stringify(O);if(j!==sv){sv=j;localStorage.setItem('dseof',j)}}catch(_){}
+const dt=D.cd||D.od||'';if(dt&&String(O.dt)<String(dt))return;
+D.adv=[O.a,O.d,O.u];D.idx=[O.x,+O.ch.toFixed(2),+O.cp.toFixed(2)];D.val=O.val;
+const m=$('mk');if(m&&!m.textContent.includes('\u25b2'+O.a+' \u25bc'+O.d+' \u25a0'+O.u)){const[x,ch,cp]=D.idx;m.innerHTML='DSEX <b>'+f(x,2)+'</b> <span class="'+cl(ch)+'">'+(ch>0?'+':'')+f(ch,2)+' ('+(+cp).toFixed(2)+'%)</span> \u00b7 Turnover '+f(D.val,2)+' Mn \u00b7 \u25b2'+O.a+' \u25bc'+O.d+' \u25a0'+O.u}}
+setInterval(official,1500);official();
 })();
 </script>
 <script async src="/.netlify/scripts/hud?variant=owner-private" data-nf-variant="owner-private" data-netlify-site-id="4c88521e-4b47-44dd-aac1-781488a54016" data-app-host="app.netlify.com"></script>

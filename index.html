@@ -417,7 +417,10 @@ set('TOP 10 SECTORS',card('TOP 10 SECTORS',['SL','Sector','Value (Cr)','Share','
 const y=document.querySelector('#v3 .ys'),[x,c1,cp]=D.idx;if(y)y.textContent='DSEX '+f(x,2)+' ('+ch(c1).v+', '+(+cp).toFixed(2)+'%) · Turnover '+f(D.val,2)+' Mn · ▲'+D.adv[0]+' ▼'+D.adv[1]+' ■'+D.adv[2]+' · Prices '+dmy(day());
 const n=document.querySelector('#v3 > .n');if(n)n.textContent='All tables are calculated from the latest loaded prices. '+trNote()+'. Without actual value data, value is estimated as volume × typical price.'}
 /* Review */
-function prevTurnover(){let p='';const H=D.HS||{};for(const s in H)for(const k in H[s])if(k<day()&&k>p)p=k;let v=0,n=0;for(const s in H){const q=H[s][p];if(q&&!/DSE(X|GEN)$/.test(s)){v+=q[4]*(q[1]+q[2]+q[3])/3/1e6;n++}}return n>=250?v:null}
+/* previous day turnover (Mn): official DSE totals only, never estimated from share prices */
+function offTurnover(){let M={};try{M=JSON.parse(localStorage.getItem('dsemn'))||{}}catch(_){}M=Object.assign({'20261203':11052,'20261206':10179.6,'20261207':10249.8,'20261208':13277.6,'20261209':12629.5,'20261210':9712.2,'20261213':12459.42},M);const O=D.OF;if(O&&O.val>0){M[String(O.dt).replace(/-/g,'')]=O.val;try{localStorage.setItem('dsemn',JSON.stringify(M))}catch(_){}}return M}
+function prevTurnover(){const M=offTurnover(),dt=day();let p='';const H=D.HS||{};for(const s in H)for(const k in H[s])if(k<dt&&k>p)p=k;for(const k in M)if(k<dt&&k>p)p=k;return M[p]||null}
+setInterval(offTurnover,60000);window.offTurnover=offTurnover;
 function review(){apply();const A=D.DB||[],[x,c1,cp]=D.idx,[a,d,u]=D.adv,{S,tot}=sectors(),dt=day(),pv=prevTurnover(),
 trades=TR&&!started()?Object.values(TR.m).reduce((s,t)=>s+(t[0]||0),0):null,vol=A.reduce((s,r)=>s+(r[6]||0),0),
 w=new Date(dt.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')).getUTCDay(),ord=['প্রথম','দ্বিতীয়','তৃতীয়','চতুর্থ','পঞ্চম'][w]||'',
@@ -638,7 +641,7 @@ if(D.cd)for(const s in D.CS||{})add(s,D.cd,D.CS[s]);
 (typeof X!=='undefined'?X:[]).forEach(r=>{if(r[4]>0)ix[String(r[0]).replace(/-/g,'')]=[r[2],r[3],r[4]]});
 return{days,ix,all:Object.keys(days).filter(d=>Object.keys(days[d]).length>=100).sort()}}
 const val=(M,d,s)=>{const t=DY[d]&&DY[d].t[s];if(t&&t[1]>0)return t[1]/10;const q=M.days[d][s];return q[4]*(q[1]+q[2]+q[3])/3/1e7},
-turn=(M,ds)=>ds.reduce((a,d)=>a+(DY[d]&&DY[d].mn>0?DY[d].mn/10:Object.keys(M.days[d]).reduce((x,s)=>x+val(M,d,s),0)),0);
+turn=(M,ds)=>{const O=offTurnover();let t=0;for(const d of ds){const v=DY[d]&&DY[d].mn>0?DY[d].mn:O[d];if(!(v>0))return null;t+=v/10}return t};
 const weekOf=d=>{const x=new Date(iso8(d)+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-x.getUTCDay());return x.toISOString().slice(0,10).replace(/-/g,'')};
 function calc(M,ds,prev){const first=ds[0],R={},before=M.all.filter(d=>d<first).reverse();
 ds.forEach(d=>{for(const s in M.days[d]){const q=M.days[d][s],o=R[s]||(R[s]={s,v:0,q:0,t:0,tn:0});o.c=q[3];o.v+=val(M,d,s);o.q+=q[4];const t=DY[d]&&DY[d].t[s];if(t&&num(t[0])){o.t+=t[0];o.tn++}}});
@@ -656,7 +659,7 @@ function text(r,label){const w=mode==='w',m=mode==='m',a=r.ds[0],b=r.ds[r.ds.len
 last=w?'গত সপ্তাহের':m?'গত মাসের':'আগের সময়ের',of=o=>o.s+(o.sec?' ('+o.sec+' সেক্টর)':''),sh=v=>n2(r.sum?v/r.sum*100:0),P=[];
 P.push((w?'সাপ্তাহিক ':m?'মাসিক ':'')+'বাজার পর্যালোচনা ('+label+'):');
 let s='';if(r.end){s=(m?new Date(iso8(a)).toLocaleString('en-US',{month:'short',timeZone:'UTC'})+'-'+a.slice(2,4)+' মাসে':this_)+' ডিএসই প্রধান সূচক (DSEX) '+(r.chg==null?'দাঁড়িয়েছে '+n2(r.end)+' পয়েন্টে।':(r.chg>=0?'বৃদ্ধি':'হ্রাস')+' পেয়ে দাঁড়িয়েছে '+n2(r.end)+' পয়েন্টে, যা '+last+' চেয়ে '+n2(Math.abs(r.chg))+' পয়েন্ট '+(r.chg>=0?'বেড়েছে।':'কমেছে।'))+' '}
-if(r.pturn){const d=r.turn-r.pturn;s+='বাজারের মোট লেনদেন বা টার্নওভার '+last+' তুলনায় প্রায় '+n2(Math.abs(d))+' কোটি টাকা বা '+n2(Math.abs(d)/r.pturn*100)+'% '+(d>=0?'বৃদ্ধি':'হ্রাস')+' পেয়েছে এবং বর্তমানে তা দাঁড়িয়েছে '+n2(r.turn)+' কোটি টাকায়।'}else s+='বাজারের মোট লেনদেন দাঁড়িয়েছে '+n2(r.turn)+' কোটি টাকায়।';
+if(r.turn&&r.pturn){const d=r.turn-r.pturn;s+='বাজারের মোট লেনদেন বা টার্নওভার '+last+' তুলনায় প্রায় '+n2(Math.abs(d))+' কোটি টাকা বা '+n2(Math.abs(d)/r.pturn*100)+'% '+(d>=0?'বৃদ্ধি':'হ্রাস')+' পেয়েছে এবং বর্তমানে তা দাঁড়িয়েছে '+n2(r.turn)+' কোটি টাকায়।'}else if(r.turn)s+='বাজারের মোট লেনদেন দাঁড়িয়েছে '+n2(r.turn)+' কোটি টাকায়।';
 if(r.hi)s+=' '+this_+' সর্বোচ্চ সূচক ছিল '+n2(r.hi)+' এবং সর্বনিম্ন সূচক ছিল '+n2(r.lo)+' পয়েন্ট।';
 P.push(s+' '+this_+' মোট ট্রেডিং হয়েছে '+r.ds.length+' দিন।');
 const S=r.sec;if(S.length){const x=o=>o.n+' সেক্টরের '+n2(o.v)+' কোটি টাকা বা ('+sh(o.v)+'%)';P.push('বাজার পর্যালোচনায় আরো দেখা যাচ্ছে টপ ১০ টি সেক্টর এর লেনদেনের পরিমান, মোট লেনদেনের '+sh(S.reduce((q,o)=>q+o.v,0))+'%। সেক্টর এর মধ্যে সবচেয়ে বেশি লেনদেন হয়েছে '+S[0].n+' সেক্টরের '+n2(S[0].v)+' কোটি টাকা যা মোট লেনদেনের ('+sh(S[0].v)+'%)।'+(S.length>1?' তারপরই রয়েছে যথাক্রমে '+S.slice(1,5).map(x).join(', ')+'।':''))}
@@ -682,13 +685,15 @@ prev=all.filter(d=>d<ds[0]).slice(-ds.length);label=dmy(ds[0])+' থেকে '+
 const r=calc(M,ds,prev),per=' ('+dmy(ds[0])+' to '+dmy(ds[ds.length-1])+')';
 const mv=(t,L)=>card(t+per,['SL','Name','% Chg','Close','Value (Cr)','Cat'],L.map((o,i)=>row([i+1,sy(o.s),pt(o.p),n2(o.c),n2(o.v),ct(o.cat)]))),
 met=(t,L,k)=>card(t,['SL','Stock',k==='q'?'Volume':'Trades'],L.map((o,i)=>row([i+1,sy(o.s),f(o[k])])));
-const cards=[['DSEX close',r.end?n2(r.end):'—'],['Index change',r.chg==null?'—':'<span class="'+cl(r.chg)+'">'+(r.chg>0?'+':'')+n2(r.chg)+'</span>'],['High / low',r.hi?n2(r.hi)+' / '+n2(r.lo):'—'],['Turnover (Cr)',n2(r.turn)],['Previous turnover (Cr)',r.pturn?n2(r.pturn):'—'],['Trading days',ds.length]];
-const notes=['Calculated from the price history and live feed stored in this browser.','Where the DSE value for a day was not saved, it is estimated as volume × typical price.','Trade counts are saved for '+r.tdays+' of '+ds.length+' days'+(r.tdays<ds.length?', so Top 10 trades is incomplete.':'.')];
+const cards=[['DSEX close',r.end?n2(r.end):'—'],['Index change',r.chg==null?'—':'<span class="'+cl(r.chg)+'">'+(r.chg>0?'+':'')+n2(r.chg)+'</span>'],['High / low',r.hi?n2(r.hi)+' / '+n2(r.lo):'—'],['Turnover (Cr)',r.turn?n2(r.turn):'—'],['Previous turnover (Cr)',r.pturn?n2(r.pturn):'—'],['Trading days',ds.length]];
+const notes=['Calculated from the price history and live feed stored in this browser.','Total turnover uses official DSE figures only. Stock and sector values may be estimates.','Trade counts are saved for '+r.tdays+' of '+ds.length+' days'+(r.tdays<ds.length?', so Top 10 trades is incomplete.':'.')];
 if(r.noPrev)notes.push('There is no data before this period, so price changes cannot be calculated.');
 if(prev.length&&prev.length<ds.length)notes.push('The previous period has only '+prev.length+' days of data.');
+const O=offTurnover(),miss=[...prev,...ds].filter(d=>!(DY[d]&&DY[d].mn>0)&&!O[d]);
 out.innerHTML='<div class="g">'+cards.map(([a,b])=>'<div class="c"><span>'+a+'</span><b>'+b+'</b></div>').join('')+'</div><div class="s ms" style="margin-bottom:12px"><div class="mh a">Review text <button data-cp="rpt" style="padding:2px 8px">Copy</button></div><div class="tx" id="rpt">'+esc(text(r,label))+'</div></div>'+pic()+secTable(r,per)+'<div class="mg">'+mv('Top 10 gainers',r.gain)+mv('Top 10 losers',r.lose)+
 card('Top 10 trading value',['SL','Name','Value (Cr)','Close','% Chg','Cat'],r.value.map((o,i)=>row([i+1,sy(o.s),n2(o.v),n2(o.c),pt(o.p),ct(o.cat)])))+met('Top 10 trading volume',r.vol,'q')+met('Top 10 trades',r.trd,'t')+
-card('Category breadth',['Cat','Gainers','Losers','Total','% Gainers'],r.cats.map(c=>row([ct(c.k),c.up,c.dn,c.n,n2(c.up/c.n*100)+'%'])))+'</div><div class="n">'+notes.join(' ')+'</div>';paint($('rpc'),r,per)}
+card('Category breadth',['Cat','Gainers','Losers','Total','% Gainers'],r.cats.map(c=>row([ct(c.k),c.up,c.dn,c.n,n2(c.up/c.n*100)+'%'])))+'</div><div class="n">'+notes.join(' ')+'</div>'+(miss.length?'<div class="n">Official turnover is missing for these days. Enter it in crore after each date, then save.<br><textarea id="omt" rows="6" style="width:100%">'+miss.map(d=>iso8(d)+' ').join('\n')+'</textarea><button id="oms">Save official figures</button></div>':'');paint($('rpc'),r,per);
+if(miss.length)$('oms').onclick=()=>{let M={};try{M=JSON.parse(localStorage.getItem('dsemn'))||{}}catch(_){}$('omt').value.split('\n').forEach(l=>{const m=l.trim().match(/^(\d{4})-(\d\d)-(\d\d)\s+([\d,.]+)$/),v=m&&+m[4].replace(/,/g,'');if(v>0)M[m[1]+m[2]+m[3]]=v*10});try{localStorage.setItem('dsemn',JSON.stringify(M))}catch(_){}render()}}
 /* sub-tabs inside Review */
 const v=$('v5'),daily=document.createElement('div');daily.id='rpd';while(v.firstChild)daily.appendChild(v.firstChild);
 v.insertAdjacentHTML('beforeend','<div class="bar" id="rpm"><button class="p" data-m="d">Daily</button><button data-m="w">Weekly</button><button data-m="m">Monthly</button><button data-m="r">Date range</button></div>');
@@ -712,8 +717,8 @@ box(0,0,1080,1305,'#fff');box(0,0,1080,140,NAVY);
 T((mode==='d'?'দৈনিক ':mode==='w'?'সাপ্তাহিক ':mode==='m'?'মাসিক ':'')+'বাজার পর্যালোচনা',40,65,44,'#fff','left',700);T(r.sub||'Dhaka Stock Exchange'+per+', '+r.ds.length+' trading days',40,112,26,'#dbe7f7');
 T('DSEX',40,195,26,MUT);T(r.end?n2(r.end):'—',40,270,72,INK,'left',700);
 if(r.chg!=null)T(sg2(r.chg)+' ('+pc(r.chg/(r.end-r.chg))+')',40,320,32,col(r.chg),'left',700);
-T('Turnover (Cr)',580,195,26,MUT);T(n2(r.turn),580,270,60,INK,'left',700);
-if(r.pturn){const d=r.turn/r.pturn-1;T(pc(d)+(r.vs||' vs previous period'),580,320,28,col(d),'left',700)}
+T('Turnover (Cr)',580,195,26,MUT);T(r.turn?n2(r.turn):'—',580,270,60,INK,'left',700);
+if(r.turn&&r.pturn){const d=r.turn/r.pturn-1;T(pc(d)+(r.vs||' vs previous period'),580,320,28,col(d),'left',700)}
 const adv=r.cats.map(c=>c.k+': '+n2(c.up/c.n*100)+'%').join('     ');T('Share of stocks that rose by category     '+adv,40,372,24,MUT);
 const head=(t,x,y,w,k)=>{box(x,y,w,46,k);T(t,x+14,y+32,24,'#fff','left',700)};
 head('Top 5 sectors by value (Cr)',40,400,1000,NAVY);const mx=r.sec.length?r.sec[0].v:1;

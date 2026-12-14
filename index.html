@@ -290,7 +290,19 @@ $('lv').after(box);
 const st=(c,m)=>{$('sys').innerHTML='<span class="'+c+'">\u25cf</span> '+m};
 let busy=false,lastSig='',lastLive=0,liveSig='';
 function sig(){const x=X&&X.length?X[X.length-1]:null;return JSON.stringify([D.L,D.R,x,D.od])}
-function pfSnap(){return{L:D.L,R:D.R,P:P,DB:D.DB,idx:D.idx,val:D.val,adv:D.adv,t:T,X:X,MS:D.MS,OH:D.OH,od:D.od,cd:D.cd}}
+function pfSnap(){return{L:D.L,R:D.R,P:P,DB:D.DB,idx:D.idx,val:D.val,adv:D.adv,t:T,X:X,MS:D.MS,OH:D.OH,od:D.od,cd:D.cd,wl:LS('wlok')?{list:wlLocal(),t:WT()}:undefined}}
+/* shared watchlist: newest change wins; a device's old list is merged in the first time */
+function wlLocal(){try{return JSON.parse(LS('dsewl'))||[]}catch(_){return []}}
+function WT(){return +LS('wlts')||0}
+let wlSeen=0,wlTm=null;
+async function syncWL(d){if(!window.wlSet)return;const r=d.pf&&d.pf.wl,mine=wlLocal(),first=!LS('wlok');
+if(r){const u=first?[...new Set([...r.list,...mine])]:null;
+if(first?u.length===r.list.length:r.t>=WT()){window.wlSet(r.list);SS('wlts',r.t);SS('wlok',1);wlSeen=r.t;return}
+if(first){window.wlSet(u);SS('wlts',Date.now())}}
+else if(!mine.length&&!WT())return;
+if(!WT())SS('wlts',Date.now());
+const wl={list:wlLocal(),t:WT()};await post({pf:Object.assign({},d.pf||pfSnap(),{wl:wl})});SS('wlok',1);wlSeen=wl.t}
+window.wlPush=function(){clearTimeout(wlTm);wlTm=setTimeout(function run(){if(busy){wlTm=setTimeout(run,1000);return}pull()},800)};
 async function post(b){b.key=K();const r=await fetch(U(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}),j=await r.json();if(j.error)throw new Error(j.error);if(b.hs)SS('synchs',j.hsTs);if(b.pf)SS('syncpf',j.pfTs);return j}
 async function pushHS(){if(!U()||!K())return;try{await post({hs:D.HS||{}});st('up','Sync: history saved to the shared store \u00b7 '+new Date().toLocaleTimeString('en-GB'))}catch(e){st('dn','Sync error: '+e.message)}}
 async function pushPF(){if(!U()||!K())return;try{await post({pf:pfSnap()});lastSig=sig();st('up','Sync: portfolio data saved to the shared store \u00b7 '+new Date().toLocaleTimeString('en-GB'))}catch(e){st('dn','Sync error: '+e.message)}}
@@ -303,7 +315,7 @@ SS('synchs',d.hsTs);drawMS()}
 const f2=n=>f(n,2);
 async function pull(force){if(busy||!U()||!K())return;busy=true;
 try{const m=await(await fetch(U()+'?meta=1&key='+encodeURIComponent(K()),{cache:'no-store'})).json();if(m.error)throw new Error(m.error);
-if(force||m.hsTs>(+LS('synchs')||0)||m.pfTs>(+LS('syncpf')||0)){const d=await(await fetch(U()+'?key='+encodeURIComponent(K()),{cache:'no-store'})).json();if(d.error)throw new Error(d.error);apply(d);st('up','Sync: received shared data \u00b7 '+new Date().toLocaleTimeString('en-GB'))}
+if(force||m.hsTs>(+LS('synchs')||0)||m.pfTs>(+LS('syncpf')||0)||WT()>wlSeen){const d=await(await fetch(U()+'?key='+encodeURIComponent(K()),{cache:'no-store'})).json();if(d.error)throw new Error(d.error);apply(d);await syncWL(d);st('up','Sync: received shared data \u00b7 '+new Date().toLocaleTimeString('en-GB'))}
 else st('up','Sync on \u00b7 up to date \u00b7 checked '+new Date().toLocaleTimeString('en-GB'))}
 catch(e){st('dn','Sync error: '+e.message+' (check URL, key, and that the script is deployed for \u201cAnyone\u201d)')}
 busy=false}
@@ -462,7 +474,7 @@ const pn=(h,id,t)=>'<div class="s ms"><div class="mh b">'+h+' <button data-cp="'
 $('rvt').innerHTML=pn('SHORT SUMMARY','rvl',short)+pn('MARKET ANALYSIS','rvv',long);$('rvn').textContent=trNote()}
 /* Watchlist and Trending */
 document.querySelector('#t5').insertAdjacentHTML('afterend','<button id="t6">Watchlist</button><button id="t7">Trending</button>');
-$('v5').insertAdjacentHTML('afterend','<div id="v6" style="display:none"><div class="bar"><input id="wq" list="wl" placeholder="Stock code"><datalist id="wl"></datalist><button class="p" id="wa">Add to watchlist</button></div><div class="s fz"><table id="wt"></table></div><div class="n">Saved in this browser. You can also tap ☆ on the Desh Board.</div></div><div id="v7" style="display:none"><div class="s fz"><table id="tt"></table></div><div class="n" id="tn"></div></div>');
+$('v5').insertAdjacentHTML('afterend','<div id="v6" style="display:none"><div class="bar"><input id="wq" list="wl" placeholder="Stock code"><datalist id="wl"></datalist><button class="p" id="wa">Add to watchlist</button></div><div class="s fz"><table id="wt"></table></div><div class="n">Shared with all devices using the same sync setup. You can also tap ☆ on the Desh Board.</div></div><div id="v7" style="display:none"><div class="s fz"><table id="tt"></table></div><div class="n" id="tn"></div></div>');
 const star=s=>'<span data-w="'+esc(s)+'" style="cursor:pointer;margin-right:6px">'+(WL.includes(s)?'★':'☆')+'</span>',
 line=r=>[star(r[0])+sy(r[0]),f(r[1],2),ch(r[2]),pt(r[3]),num(r[4]),f(r[5],2),num(r[6])];
 function watch(){apply();const A=D.DB||[];$('wl').replaceChildren(...A.map(r=>new Option(r[0])));
@@ -481,7 +493,8 @@ $('dq').oninput=$('dc2').onchange=$('ds').onchange=()=>drawDB();
 const ms0=drawMS;drawMS=function(){try{prep()}catch(e){console.error(e)}ms0();try{patchMS()}catch(e){console.error(e)}redraw()};
 const tab0=tab;tab=function(n){tab0(n);[6,7].forEach(i=>{$('v'+i).style.display=i===n?'':'none';$('t'+i).className=i===n?'p':''});if(n>5)[1,2,3,4,5].forEach(i=>{$('v'+i).style.display='none';$('t'+i).className=''});if(n===2)drawDB();if(n===3)drawMS();redraw()};
 $('t6').onclick=()=>tab(6);$('t7').onclick=()=>tab(7);
-const toggle=s=>{WL=WL.includes(s)?WL.filter(q=>q!==s):[...WL,s];put('dsewl',WL);drawDB();redraw()};
+const toggle=s=>{WL=WL.includes(s)?WL.filter(q=>q!==s):[...WL,s];put('dsewl',WL);try{localStorage.setItem('wlts',Date.now())}catch(_){}drawDB();redraw();if(window.wlPush)window.wlPush()};
+window.wlSet=l=>{if(JSON.stringify(l)===JSON.stringify(WL))return;WL=l.slice();put('dsewl',WL);drawDB();redraw()};
 document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('[data-w]');if(w)toggle(w.dataset.w)});
 $('wa').onclick=()=>{const s=$('wq').value.trim().toUpperCase();if((D.DB||[]).some(r=>r[0]===s)&&!WL.includes(s))toggle(s);$('wq').value=''};
 const dbT=drawDB;drawDB=function(){apply();dbT();const on=TR&&!started();$('dcards').insertAdjacentHTML('beforeend','<div class="c"><span>Trades'+(on?' ('+dmy(TR.dt)+')':'')+'</span><b>'+(on?f(Object.values(TR.m).reduce((a,t)=>a+(t[0]||0),0)):'-')+'</b></div>')};
